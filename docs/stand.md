@@ -43,7 +43,9 @@ Selbst getroffene Entscheidungen:
 
 **Entscheidung des Betreibers (2026-12-05):** Keine Reviews für 3.1, der Test am iPhone reicht.
 
-**Übergabe ins öffentliche Repo (2026-12-05):** erledigt wie bei 2.0 und 3.0. Ein Squash-Commit auf `feature/rueckmeldungen-3-1` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.1.0`, ausgeliefert.
+**Übergabe ins öffentliche Repo (2026-12-05):** erledigt wie bei 2.0 und 3.0. Ein Squash-Commit auf `feature/rueckmeldungen-3-1` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.1.0`, ausgeliefert. Danach alle Feature-Branches gelöscht: Das öffentliche Repo hat nur noch `main` und `develop`, das private nur noch `develop`.
+
+**Nächste Arbeit im privaten Repo:** Das private `develop` hat andere Commits als das öffentliche (Squash bei der Übergabe). Vor dem nächsten Feature das private `develop` auf den Stand des öffentlichen `develop` bringen, dann wie gewohnt einen Feature-Branch abzweigen.
 
 ### Version 3.0: andere Trainingsarten (live seit 2026-11-24, Tag `v3.0.0`)
 
