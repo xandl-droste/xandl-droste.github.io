@@ -5,7 +5,7 @@
 // Integrität: Jede Datei wird gegen ihren SHA-256 geprüft, beim Installieren und bei jeder Auslieferung aus dem Cache.
 // So kann eine andere Seite derselben Origin (z. B. ein weiteres GitHub-Pages-Projekt) den Cache nicht unbemerkt verändern.
 
-const VERSION = '354df5d4c3a4';
+const VERSION = '1d55a8628764';
 const PRECACHE = [
   './',
   './css/app.css',
@@ -53,7 +53,7 @@ const PRECACHE = [
 ];
 const HASHES = {
   './': '850102ee399c44f8cc9d2391b69fc80714973d2995756b52536b98657a911b71',
-  './css/app.css': '9ebd58d5b3005586c7940f8b2434296194f26e60c62138eb287316de11f4e7d3',
+  './css/app.css': '2942e2afdb5b66be03b9a12ad58adb7e59a2cd514bdb4cc6871425b25d4fb712',
   './icons/apple-touch-icon.png': '95a58253706751a489d47b83b541fbee83704061b21d7e3b865e177b44c09794',
   './icons/icon-192.png': '8065ebd975e57b644b3e911a8593dc63e3ec54bdb7e448a639c32a2e2b7c627d',
   './icons/icon-512.png': 'dab98636df3ce42fbc2d8d2b62476f8c61d4f7edd2553ce01395c8938677c536',
@@ -61,8 +61,8 @@ const HASHES = {
   './index.html': '850102ee399c44f8cc9d2391b69fc80714973d2995756b52536b98657a911b71',
   './manifest.webmanifest': '275106e6dd0870288575a782db8624a9e562503ca1b028f9e7b8d488a13eb5bf',
   './src/agent-prompt.js': '23b94b979f10ea6bbcbbf20d23b555237598cfe0c40d3c24d0bb10dfcbf5e9cc',
-  './src/app.js': '182fdf53496b2ec23f4a434796e8303a32b2c9275a3e8be8596b27786eb98b45',
-  './src/dom.js': '921a23af64da7b2806ba47122b6f4f96866f4fbc0b8b7ec311c32de164eb0470',
+  './src/app.js': '33963cddeb7fa9086bf33fc109a06a6e4192d3f709d7750ad46b57dcf7beeaa4',
+  './src/dom.js': '35282faa9d4dacb2c5857503715c97a91f0286b794ff73618cf5c2434ebebf96',
   './src/export.js': '068f3325d6c0dfb9568597b3ee28e1ee355508923917b4b26f48c6c852939c82',
   './src/format.js': '6ac976205081b919119b2f8113969aa72da8b8a1c0e8d5f5df629c5030d1375d',
   './src/garmin/categories.js': 'dfb3e423ac9470e6416920600cb45550496d40e289473425f31ed1ad2daf32fa',
@@ -86,12 +86,12 @@ const HASHES = {
   './src/model/weeks.js': 'b20cb02aa476525bca80014673a60789ad2784d10a297e71ddf3c927b18a9e41',
   './src/sound.js': '02cf03e9826a090dae8162f57f34488d26a401a134a2e8598ba38d03867c447d',
   './src/storage.js': '09324ab3d0073229fe93b366decd95d4ddeb72dc778fafeef56cfceb034fd6de',
-  './src/version.js': '83ad96130c756b3957692cc1c41205baec3f044194e3a33cc7a6ffcee88bd859',
+  './src/version.js': 'd75237ec974b6f6606c4ff8e5dd670c3bc859a21ffd1a4c5c32ce224039070af',
   './src/views/activity.js': '7b1c97c56bb7c9b484ff5bd6dcdda0924dd4cb5decb6d0644bb90c728fd31e78',
   './src/views/archive.js': 'd876ff661ad18f6c5326456f5f728af5f2b8e191acf3fa83b168288c387f90da',
   './src/views/history.js': 'cd0aa220b6dc33c18825d313e9b53319c5d557d59a9f93341a06eabe6585625d',
   './src/views/info.js': '2da233d0b3e881caa8aa5557fb8cc78a9b813824ea48f2ee8dc39289874d5950',
-  './src/views/live.js': '0c0e00a3a6a81a0949ba4a584093ee85bbbf3b6ea33a30946c35bc3baf2613f1',
+  './src/views/live.js': 'df4432cb1a970cd4c16de1ff588836c561c82eabb7cca879043baed200c66bf8',
   './src/views/plan.js': '17cc3bfb2021908bbb3954c5fe351fcf33adab737a1eaf4f53315bbe103f0b6d',
   './src/views/rpe.js': 'e20cd3e2f2eeeee7db45dc21c5a5472f04593b427804da6bfd4bc80ca7c308aa',
   './src/wakelock.js': '9a1eb64fd0643be7b6a0558265549f7a8aac7a14920303e9dbd75caca64380aa',

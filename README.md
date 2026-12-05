@@ -84,7 +84,9 @@ npm run e2e         # App muss auf Port 8765 laufen (siehe oben)
 BROWSER=webkit npm run e2e    # mit WebKit statt Chromium
 ```
 
-Sie prüfen u. a.: keine externen Requests, Fokus-Modus passt ohne Scrollen auf 375 × 630 pt, Autosave nach Neuladen, Import präparierter Dateien (XSS), Wiederherstellung aus leerem Speicher, Offline-Betrieb, Info-Seite. Screenshots landen in `test-results/shots/`.
+In WebKit gilt: Die Offline-Prüfung startet einen eigenen Server auf dem Port der App + 10 (Standard 8775) und beendet ihn, weil `setOffline` von Playwright dort auch den Service Worker vom Cache abschneidet. Konsolenmeldungen der CSP über Playwrights eigenes Screenshot-Stylesheet zählen nicht als Problem. In der Cloud-Umgebung „Workout App“ sind Chromium und WebKit (Playwright 1.63) vorinstalliert und `PLAYWRIGHT_MODULE` ist gesetzt.
+
+Sie prüfen u. a.: keine externen Requests, Sprung zum aktuellen Satz nach der Rückkehr in die App, Autosave nach Neuladen, Import präparierter Dateien (XSS), Wiederherstellung aus leerem Speicher, Offline-Betrieb, Info-Seite. Screenshots landen in `test-results/shots/`.
 
 ### Branches
 
@@ -117,7 +119,7 @@ docs/                     Spezifikation, Arbeitsstand, Wunschliste, Prototyp (nu
 
 ## Schriftgröße
 
-Die iOS-Einstellung „Größere Schrift“ wirkt auf die App nicht. Im Safari-Tab lässt sie sich über „aA“ in der Adressleiste → Zoom vergrößern. Bis ca. 125 % bleibt der Fokus-Modus bedienbar, der Pausentimer rutscht dann unter den Inhalt. Ab ca. 115 % steht das Gewichtsfeld über seinen vier Knöpfen, ab ca. 150 % stehen die beiden Übungen eines Supersets untereinander. **In der installierten Home-Bildschirm-App gibt es diesen Zoom nicht.** Dort hilft nur die Bedienungshilfe „Zoom“ von iOS.
+Die iOS-Einstellung „Größere Schrift“ wirkt auf die App nicht. Im Safari-Tab lässt sie sich über „aA“ in der Adressleiste → Zoom vergrößern. Bis ca. 125 % bleibt das Training bedienbar, der Pausentimer rutscht dann unter den Inhalt. Ab ca. 115 % steht das Gewichtsfeld über seinen vier Knöpfen, ab ca. 150 % stehen die beiden Übungen eines Supersets untereinander. **In der installierten Home-Bildschirm-App gibt es diesen Zoom nicht.** Dort hilft nur die Bedienungshilfe „Zoom“ von iOS.
 
 ## Hinweise
 

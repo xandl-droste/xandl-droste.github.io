@@ -5,7 +5,7 @@
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launch, btn, BASE, openTestPlan, setFocusView } from './helpers.mjs';
+import { launch, btn, BASE, openTestPlan } from './helpers.mjs';
 
 const { browser, page, problems, external, shot } = await launch();
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
@@ -46,6 +46,14 @@ await rpe.focus();
 await rpe.press('ArrowRight');
 await page.locator('#act-note').fill('Turnier');
 await shot('anderes-training-ausgefuellt');
+// Datum und Dauer (Betreiber, 3.1): Das Datumsfeld bleibt in seiner Spalte und ist so hoch wie das Dauerfeld.
+const dd = await page.evaluate(() => {
+  const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+  const d = r('#act-date'); const minus = r('[data-fid="dec-durationMin"]'); const dur = r('#act-duration');
+  return { gap: Math.round(minus.left - d.right), dh: Math.round(d.height), uh: Math.round(dur.height), dt: Math.round(d.top), ut: Math.round(dur.top) };
+});
+check(dd.gap >= 8, `Datum ragt ins Dauerfeld (Abstand ${dd.gap} px)`);
+check(dd.dh === dd.uh && dd.dt === dd.ut, `Datum und Dauer nicht auf einer Höhe ${JSON.stringify(dd)}`);
 await page.locator('[data-fid="act-save"]').click();
 await page.locator('.toast').getByText('Beachvolleyball eingetragen.').waitFor();
 let f = await stored();
@@ -156,16 +164,17 @@ await page.reload();
 await btn(page, 'Beenden', true).waitFor();
 check(await page.locator('[data-fid="activity-add"], [data-fid="hist-activity-add"]').count() === 0, 'Button während eines laufenden Trainings');
 
-// Touch im Training (Review r5 iOS H-1): Wert tippen, dann ein Tap auf „Satz fertig“.
-await setFocusView(page);
-const before = await page.evaluate(() => document.body.innerText);
-const field = page.locator('input.num-in').first();
+// Touch im Training (Review r5 iOS H-1): Wert im Bearbeiten-Sheet tippen, dann ein Tap auf „Fertig“.
+const openEdit = async () => { await page.locator('[data-fid="val-1-0"]').tap(); await page.locator('.sheet input.num-in').first().waitFor(); };
+await openEdit();
+const field = page.locator('.sheet input.num-in').first();
 await field.tap();
 await field.fill('12');
-await page.locator('[data-fid="set-done"]').tap();
+await page.locator('.sheet').getByRole('button', { name: 'Fertig', exact: true }).tap();
 await page.waitForTimeout(700);
-const after = await page.evaluate(() => document.body.innerText);
-check(before !== after && (await page.locator('.toast, .rest').count()) > 0, 'Touch: erster Tap auf „Satz fertig“ nach dem Tippen eines Werts wirkt nicht');
+check(await page.locator('.sheet').count() === 0, 'Touch: erster Tap auf „Fertig“ nach dem Tippen eines Werts wirkt nicht');
+check((await page.locator('[data-fid="val-1-0"]').textContent()).includes('12'), `Touch: getippter Wert nicht übernommen (${await page.locator('[data-fid="val-1-0"]').textContent()})`);
+await openEdit();
 
 // Wert tippen, dann direkt ± (Review r6 Code-Qualität H1 / iOS H-1): gerechnet wird vom getippten Wert.
 const tapBump = async (label, inputSel, typed, btnSel, expected) => {
@@ -179,11 +188,11 @@ const tapBump = async (label, inputSel, typed, btnSel, expected) => {
 };
 const kgSel = 'input.num-in[id^="in-kg-"]';
 if (await page.locator(kgSel).count()) await tapBump('Training Gewicht', kgSel, '82,5', '[data-fid="incv-kg-0.5"]', '83');
-else problems.push('Training: kein Gewichtsfeld im Fokus gefunden');
+else problems.push('Training: kein Gewichtsfeld im Bearbeiten-Sheet gefunden');
 const repsSel = 'input.num-in[id^="in-reps-"]';
 if (await page.locator(repsSel).count()) await tapBump('Training Wiederholungen', repsSel, '8', '[data-fid="dec-reps"]', '7');
 
-// Fokus bleibt im Feld (Tastatur, Schaltersteuerung): ± per Skript ohne Fokuswechsel, das Feld zeigt den neuen Wert
+// Eingabefokus bleibt im Feld (Tastatur, Schaltersteuerung): ± per Skript ohne Fokuswechsel, das Feld zeigt den neuen Wert
 // (Review r7 iOS M-1). Dazu ein Wert ab 1000 mit Tausendertrenner (Review r7 Code-Qualität N1).
 if (await page.locator(kgSel).count()) {
   const inp = page.locator(kgSel).first();
@@ -191,12 +200,14 @@ if (await page.locator(kgSel).count()) {
   await inp.fill('90');
   await page.evaluate(() => { document.querySelector('[data-fid="incv-kg-2.5"]').click(); });
   await page.waitForTimeout(600);
-  check(await page.locator(kgSel).first().inputValue() === '92,5', `Fokus im Feld: Anzeige ${await page.locator(kgSel).first().inputValue()} statt 92,5`);
+  check(await page.locator(kgSel).first().inputValue() === '92,5', `Eingabefokus im Feld: Anzeige ${await page.locator(kgSel).first().inputValue()} statt 92,5`);
   await tapBump('Training 1000 kg', kgSel, '1000', '[data-fid="dec-kg-0.5"]', '999,5');
   await tapBump('Training zurück', kgSel, '60', '[data-fid="incv-kg-0.5"]', '60,5');
 }
 
-// Training beenden, dann im Verlauf korrigieren: tippen, dann +2,5
+// Einen Satz abhaken, Training beenden, dann im Verlauf korrigieren: tippen, dann +2,5
+await btn(page, 'Fertig', true).click();
+await page.locator('[data-fid="chk-1-0"]').click();
 await btn(page, 'Beenden', true).click();
 await page.locator('[data-fid="finish-save"]').click();
 await btn(page, 'Zur Übersicht').click();
