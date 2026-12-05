@@ -72,7 +72,6 @@ button { cursor: pointer; touch-action: manipulation; }
 .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; font-size: 16px; }
 .btn.sm { min-height: 48px; padding: 0 14px; font-size: 16px; }
 .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--line); font-weight: 600; }
-.btn.big { min-height: 72px; font-size: 22px; border-radius: 20px; }
 .btn:disabled { opacity: .5; }
 .link {
   min-height: 44px; min-width: 44px; padding: 0 6px; border: 0; background: transparent;
@@ -126,6 +125,12 @@ button[aria-pressed="true"] { background: var(--acbg); color: var(--acText); fon
 .ss-cell .val { font-size: 16px; padding: 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss-cell .chk { width: 44px; height: 44px; }
 .ss-empty { min-height: 56px; }
+/* Steigerungsvorschläge im Superset: nebeneinander, jeweils unter der Spalte der Übung. */
+.ss-inc { display: grid; grid-template-columns: 22px 1fr 1fr; gap: 6px; align-items: stretch; }
+.btn.sm.ss-inc-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 6px; min-width: 0; line-height: 1.2; }
+.ss-inc-btn b, .ss-inc-btn small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-inc-btn b { font-size: 17px; }
+.ss-inc-btn small { font-size: 13px; font-weight: 400; opacity: .85; }
 
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: transparent; padding: 0 10px; }
@@ -154,7 +159,7 @@ button[aria-pressed="true"] { background: var(--acbg); color: var(--acText); fon
 .rpe-ticks span { width: 12px; text-align: center; }
 .rpe-ends { display: flex; justify-content: space-between; }
 /* Gewählter Chip: .chips button setzt den Hintergrund zurück, daher hier noch einmal (sonst dunkle Schrift ohne Hintergrund). */
-.chips button[aria-pressed="true"], .rest .rir-chips button[aria-pressed="true"] { background: var(--acbg); color: var(--acText); border-color: transparent; }
+.chips button[aria-pressed="true"] { background: var(--acbg); color: var(--acText); border-color: transparent; }
 .chips.rir-chips button { flex: 1 1 0; min-width: 44px; padding: 0; font-size: 17px; font-variant-numeric: tabular-nums; }
 
 details.warmup summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
@@ -233,28 +238,17 @@ details.plan-session summary { min-height: 44px; display: flex; flex-direction: 
 .live-title { font-size: 24px; margin-bottom: 0; }
 .live-meta { margin-top: -6px; margin-right: 52px; }
 
-/* Fokus */
-.focus-head { display: flex; flex-direction: column; gap: 4px; }
-.focus-head p { margin: 0; }
-.focus-name { font-size: 20px; font-weight: 700; margin: 0; line-height: 1.2; }
-.one-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.focus-actions { display: flex; gap: 8px; }
-.focus-actions > .btn { flex: 1; min-width: 0; padding: 0 10px; }
-.focus-actions > .btn.ghost { font-size: 18px; }
-
 /* Halten (Countdown) */
 .hold-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
 .hold-time { font-size: 48px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ac); }
 .hold-phase { color: var(--text); font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; }
-/* Gleiche Höhe wie der Stepper, den die Anzeige im Fokus ersetzt. */
-.hold-card { min-height: 82px; justify-content: center; }
 .hold-strip { display: flex; align-items: center; gap: 10px; border-radius: 12px; background: var(--row); padding: 6px 8px; }
 .hold-strip .hold-time { font-size: 30px; }
 .dots { display: flex; gap: 8px; align-items: center; }
 .dots i { width: 10px; height: 10px; border-radius: 5px; background: var(--row); border: 1px solid var(--line); }
 .dots i.on { background: var(--ac); border-color: var(--ac); }
 
-/* Pausentimer. Höhe knapp gehalten (Knöpfe 44 px, Innenabstand 7 px, kein Zeilenabstand), damit der Fokus auf 375 × 630 passt. */
+/* Pausentimer. Höhe knapp gehalten (Knöpfe 44 px, Innenabstand 7 px, kein Zeilenabstand), damit von der Liste viel sichtbar bleibt. */
 .rest {
   position: sticky; bottom: calc(8px + var(--safe-b)); margin-top: auto; z-index: 2;
   background: var(--tab); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -266,29 +260,14 @@ details.plan-session summary { min-height: 44px; display: flex; flex-direction: 
 .rest .btn.sm { min-height: 44px; padding: 0 12px; white-space: nowrap; }
 /* Abschließen ist dann die einzige Aktion (kein Stepper mehr auf dem Bildschirm): Haupt-Aktion, 48 px. */
 .rest .btn.sm.finish { min-height: 48px; }
-/* Unterste Zeile: Umschalter Liste/Fokus links (unter der Zeit, nicht unter „Weiter“), daneben „Als Nächstes“. */
+/* Unterste Zeile: „Als Nächstes“ bzw. was eben abgeschlossen wurde. */
 .rest .rest-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .rest .next { flex: 1; min-width: 0; font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* RIR in der Pausenleiste (nur Fokus): Frage mit Übungsname, darunter die Chips. Abstand 8 px zur Zeile mit
-   „Rückgängig“/„Weiter“, damit keine Tippfläche überlappt (Review r4 iOS M-2). */
-.card.rest.has-rir { row-gap: 8px; }
-.rest .rir-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.rest .rir-title { margin: 0; font-size: 13px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rest .rir-title b { color: var(--text); }
-.rest .rir-chips { display: flex; gap: 6px; min-width: 0; }
-.rest .rir-chips button {
-  flex: 1 1 0; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px;
-  background: transparent; padding: 0; font-size: 16px; font-variant-numeric: tabular-nums;
-}
 .rir-done summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 15px; }
 .rir-done .rir-edit { color: var(--ac); font-weight: 700; white-space: pre; }
-/* Sichtbar 44 × 32; die Tippfläche reicht nach oben (Zeit, nicht antippbar) und in den Innenabstand: 44 × 45. */
-.rest .view-toggle { height: 32px; position: relative; }
-.rest .view-toggle::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -7px; }
 .rest.running .time { color: var(--ac); }
 .rest.ready { background: var(--acbg); border-color: transparent; }
-.rest.ready, .rest.ready .time small, .rest.ready .next, .rest.ready .btn.ghost, .rest.ready .view-toggle { color: var(--acText); }
-.rest.ready .view-toggle { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+.rest.ready, .rest.ready .time small, .rest.ready .next, .rest.ready .btn.ghost { color: var(--acText); }
 .rest.ready :focus-visible { outline-color: var(--acText); }
 .card.warn { border: 2px solid var(--danger); }
 
@@ -321,7 +300,14 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
 /* Zwei Felder nebeneinander (Datum und Dauer eines anderen Trainings), auf sehr schmalen Bildschirmen untereinander. */
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
 .field-pair > * { min-width: 0; }
-.field-pair input[type="date"] { min-width: 0; padding: 8px 6px; }
+/* Datumsfeld: Safari (iOS) gibt ihm eine eigene Mindestbreite und Höhe, es ragte dann über das Dauerfeld.
+   Ohne eigenes Aussehen hält es sich an Breite und Höhe der Spalte; Datum mittig wie die Dauer daneben. */
+.field-pair input[type="date"] {
+  -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box;
+  width: 100%; min-width: 0; max-width: 100%; height: 44px; padding: 0 6px; line-height: 44px; text-align: center;
+}
+.field-pair input[type="date"]::-webkit-date-and-time-value { text-align: center; margin: 0; }
+.field-pair input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; }
 .field-pair .num-row { gap: 4px; }
 /* Aktionen unten fest im Sheet (Sheet-Karte scrollt darüber). Bei sehr wenig Höhe (Querformat) normal im Fluss,
    damit Notiz und Tastatur Platz haben (Review r7 iOS N-1). */
@@ -371,8 +357,6 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
   .stp-multi .rb.rb-in { width: 44px; height: 44px; font-size: 15px; }
   .stp-multi .num-in { font-size: 32px; }
   .hold-time { font-size: 38px; }
-  .hold-card { min-height: 0; }
-  .btn.big { min-height: 64px; font-size: 20px; }
   .btn { min-height: 50px; }
   .row { min-height: 56px; }
   .rest .time { font-size: 26px; }
@@ -380,7 +364,6 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {
-  .btn.big { min-height: 56px; }
   .num-in::placeholder { font-size: 20px; font-weight: 500; color: var(--mut); opacity: 1; }
 .num-in { font-size: 34px; }
 }
@@ -398,7 +381,7 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
   .rest { grid-template-columns: 1fr 1fr; }
   .rest .time { grid-column: 1 / -1; }
   .card.rest { row-gap: 8px; }
-  .ss-head, .ss-row { grid-template-columns: 16px 1fr 1fr; gap: 4px; }
+  .ss-head, .ss-row, .ss-inc { grid-template-columns: 16px 1fr 1fr; gap: 4px; }
   .ss-cell { padding: 0 2px 0 4px; gap: 2px; }
   .ss-cell .val { font-size: 14px; }
   .ss-cell .chk { width: 44px; height: 44px; }
@@ -407,8 +390,6 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
   .stp-multi .rb { width: 44px; height: 44px; font-size: 15px; }
   .stp-multi .rb.rb-in { width: 44px; height: 44px; font-size: 14px; }
   .stp-multi .num-in { font-size: 24px; }
-  .focus-actions { flex-wrap: wrap; }
-  .focus-actions > .btn { flex-basis: 100%; }
 }
 
 /* Schmal (Seitenzoom ab ca. 115 %): Gewichtsfeld über die ganze Breite, die vier Knöpfe darunter. */
@@ -425,8 +406,8 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
   .stp { gap: 4px; }
   .rb { width: 44px; height: 44px; }
   .ss-head { display: none; }
-  .ss-row { grid-template-columns: 16px 1fr; }
-  .ss-row > .ss-cell:last-child, .ss-row > .ss-empty:last-child { grid-column: 2; }
+  .ss-row, .ss-inc { grid-template-columns: 16px 1fr; }
+  .ss-row > .ss-cell:last-child, .ss-row > .ss-empty:last-child, .ss-inc > :last-child { grid-column: 2; }
 }
 
 /* Querformat auf Touch-Geräten (Handy, Tablet): ganze Bildschirmbreite statt der Hochformat-Spalte.

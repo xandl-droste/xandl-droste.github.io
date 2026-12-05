@@ -1,4 +1,4 @@
-// Live-Training: Ansicht Liste (Standard) und Fokus, Pausentimer, Bearbeiten-Sheet.
+// Live-Training: Liste der Übungen, Pausentimer, Bearbeiten-Sheet. (Die Ansicht „Fokus“ ist mit 3.1 entfallen.)
 
 import { h, icon } from '../dom.js';
 import { fmtClock, fmtNum, fmtSet, fmtSetShort, fmtTarget, fmtLast, parseNum, fmtRir, fmtRirTarget } from '../format.js';
@@ -9,7 +9,7 @@ export const SEC_STEP = 5;
 const anyDone = (block) => block.sets.some((s) => s.done);
 const slotLabel = (item) => (item.slot ? `${item.slot}) ` : '');
 
-/** Beschriftung des nächsten Satzes für Timer und Fokus. */
+/** Beschriftung des nächsten Satzes für die Pausenleiste. */
 export function nextLabel(live) {
   const a = activeSlot(live);
   if (!a) return 'Alle Sätze erledigt';
@@ -72,13 +72,34 @@ function variantChips(live, i, A) {
     }, v.name)));
 }
 
-function increaseButton(live, i, A) {
+const increaseDue = (live, i) => {
   const item = live.items[i];
-  if (!item.increase || item.increaseApplied || live.session.blocks[i].skipped) return null;
-  const allDone = live.session.blocks[i].sets.every((s) => s.done);
-  if (allDone) return null;
+  const block = live.session.blocks[i];
+  return Boolean(item.increase && !item.increaseApplied && !block.skipped && !block.sets.every((s) => s.done));
+};
+
+function increaseButton(live, i, A) {
+  if (!increaseDue(live, i)) return null;
   return h('button', { class: 'btn ghost sm', 'data-fid': `inc-${i}`, onclick: () => A.increase(i) },
-    `Alle Wdh. geschafft: +${fmtNum(item.increase.incrementKg)} kg vorschlagen`);
+    `Alle Wdh. geschafft: +${fmtNum(live.items[i].increase.incrementKg)} kg vorschlagen`);
+}
+
+/**
+ * Superset: Vorschläge nebeneinander, jeder unter der Spalte seiner Übung (Betreiber, 3.1). Kurzer Text,
+ * ausgeschrieben für VoiceOver. Ohne Vorschlag bleibt die Spalte leer.
+ */
+function increaseRow(live, ia, ib, A) {
+  if (!increaseDue(live, ia) && !increaseDue(live, ib)) return null;
+  const cell = (i) => {
+    if (!increaseDue(live, i)) return h('span', { 'aria-hidden': 'true' });
+    const item = live.items[i];
+    const kg = `+${fmtNum(item.increase.incrementKg)} kg`;
+    return h('button', {
+      class: 'btn ghost sm ss-inc-btn', 'data-fid': `inc-${i}`, onclick: () => A.increase(i),
+      'aria-label': `${slotLabel(item)}${item.name}: Alle Wdh. geschafft, ${kg} vorschlagen`,
+    }, h('small', {}, 'Alle Wdh. geschafft:'), h('b', {}, kg));
+  };
+  return h('div', { class: 'ss-inc' }, h('span', { 'aria-hidden': 'true' }), cell(ia), cell(ib));
 }
 
 function cueLine(live, i) {
@@ -98,9 +119,9 @@ export function lastNoteText(item) {
   return note ? `Notiz letztes Mal: ${note}` : null;
 }
 
-function lastNoteLine(item, oneLine = false) {
+function lastNoteLine(item) {
   const text = lastNoteText(item);
-  return text ? h('p', { class: `mut small${oneLine ? ' one-line' : ''}`, 'data-last-note': '' }, text) : null;
+  return text ? h('p', { class: 'mut small', 'data-last-note': '' }, text) : null;
 }
 
 /** Tag „Haupt“ für Hauptübungen: Nach dem letzten Satz fragt die App nach dem RIR. */
@@ -117,30 +138,6 @@ export const RIR_VALUES = [0, 1, 2, 3, 4];
 export const rirText = fmtRir;
 export const rirTargetText = fmtRirTarget;
 
-/** Übung des zuletzt abgehakten Satzes (nach doneAt), sonst null. */
-function lastDoneItem(live) {
-  let best = null;
-  let bestAt = -Infinity;
-  live.session.blocks.forEach((b, i) => {
-    for (const s of b.sets) {
-      const at = s.done && s.doneAt ? Date.parse(s.doneAt) : -Infinity;
-      if (at >= bestAt && at > -Infinity) { best = i; bestAt = at; }
-    }
-  });
-  return best;
-}
-
-/**
- * Fokus: Übung, deren RIR-Chips in der Pausenleiste stehen. Das ist die Hauptübung, deren letzter Satz zuletzt abgehakt
- * wurde, bis der nächste Satz abgehakt ist (mit oder ohne Pause, Review r4 Code-Qualität N2). In der Liste steht die
- * Frage stattdessen in der Karte der Übung (Review r4 iOS M-1/M-3), die Leiste behält „Als Nächstes“.
- */
-export function rirBarItem(live, view = 'focus') {
-  if (view !== 'focus') return null;
-  const i = lastDoneItem(live);
-  return i != null && rirDue(live, i) ? i : null;
-}
-
 /** Chips 0 · 1 · 2 · 3 · 4+. Ein Tap auf den gewählten Wert nimmt ihn wieder heraus. */
 function rirChips(live, i, A, cls = 'chips rir-chips') {
   const item = live.items[i];
@@ -154,7 +151,7 @@ function rirChips(live, i, A, cls = 'chips rir-chips') {
 }
 
 /**
- * RIR-Abfrage in der Karte (Liste) bzw. im Fokus am Ende. Unbeantwortet mit Frage und Chips; beantwortet nur eine Zeile
+ * RIR-Abfrage in der Karte. Unbeantwortet mit Frage und Chips; beantwortet nur eine Zeile
  * „RIR 2 · Ziel 3 · ändern“ zum Aufklappen, damit nichts springt (Review r4 iOS M-1).
  */
 function rirPanel(live, i, A) {
@@ -174,18 +171,6 @@ function rirPanel(live, i, A) {
 /** Liste: Frage in der Karte, sobald der letzte Satz abgehakt ist (nicht erst am Pausenende). */
 function rirCardPanel(live, i, A) {
   return rirDue(live, i) ? rirPanel(live, i, A) : null;
-}
-
-/** Zuletzt beendete Hauptübung, deren RIR-Frage offen ist (für den Fokus nach dem letzten Satz). */
-function lastRirItem(live) {
-  let best = null;
-  let bestAt = -Infinity;
-  live.items.forEach((it, i) => {
-    if (!rirDue(live, i)) return;
-    const at = Math.max(...live.session.blocks[i].sets.map((s) => (s.doneAt ? Date.parse(s.doneAt) : 0)));
-    if (at >= bestAt) { best = i; bestAt = at; }
-  });
-  return best;
 }
 
 /** Tags im Kartenkopf: übersprungen bzw. später (Zustand als Text, nicht nur über Farbe). */
@@ -255,7 +240,7 @@ function subline(item) {
 
 // ---------- Ansicht Liste ----------
 
-/** Alle Sätze erledigt (Liste und Fokus). Ohne eigenen Knopf: „Abschließen“ steht in der Leiste darunter. */
+/** Alle Sätze erledigt. Ohne eigenen Knopf: „Abschließen“ steht in der Leiste darunter. */
 function allDoneCard() {
   return h('section', { class: 'card center', 'data-fid': 'all-done' },
     h('h2', {}, 'Alle Sätze erledigt'),
@@ -318,7 +303,7 @@ function supersetCard(live, ia, ib, act, A, hold) {
       cell(a, ia, ba, s), cell(b, ib, bb, s))),
     holdControl(live, act, [ia, ib], hold, A),
     rirCardPanel(live, ia, A), rirCardPanel(live, ib, A),
-    increaseButton(live, ia, A), increaseButton(live, ib, A),
+    increaseRow(live, ia, ib, A),
     noteLine(ba), noteLine(bb));
 }
 
@@ -342,7 +327,7 @@ function listBody(live, A, hold, warmupOpen) {
   });
   const cards = [...groups.values()].map((idx) => (idx.length === 2 ? supersetCard(live, idx[0], idx[1], act, A, hold) : singleCard(live, idx[0], act, A, hold)));
   // Beenden auch unten erreichbar (nicht nur oben im Kopf). Sind alle Sätze erledigt, nur ein Hinweis:
-  // abgeschlossen wird über „Abschließen“ in der Leiste (ein Knopf, wie im Fokus).
+  // abgeschlossen wird über „Abschließen“ in der Leiste (ein Knopf).
   const end = act
     ? h('button', { class: 'btn ghost', 'data-fid': 'finish-list', onclick: A.askFinish }, 'Training beenden')
     : allDoneCard();
@@ -424,70 +409,14 @@ export function steppersFor(item, set, i, s, A) {
   ];
 }
 
-// ---------- Ansicht Fokus ----------
-
-function focusBody(live, A, hold) {
-  const act = activeSlot(live);
-  if (!act) {
-    // Nach dem letzten Satz der letzten Übung folgt keine Pause: Die RIR-Frage steht dann hier.
-    const ri = lastRirItem(live);
-    const showRir = ri != null && rirBarItem(live, 'focus') !== ri;
-    return [
-      allDoneCard(),
-      showRir ? h('section', { class: 'card', 'aria-label': `RIR ${itemTitle(live, ri)}` }, h('h3', {}, itemTitle(live, ri)), rirPanel(live, ri, A)) : null,
-    ];
-  }
-  const { i, s } = act;
-  const item = live.items[i];
-  const block = live.session.blocks[i];
-  const set = block.sets[s];
-  const last = fmtLast(item);
-  const target = item.unit === 's' ? `${item.durationSec} s` : item.repsMin === item.repsMax ? `${item.repsMin} Wdh.` : `${item.repsMin}–${item.repsMax} Wdh.`;
-  return [
-    h('div', { class: 'focus-head' },
-      h('div', { class: 'card-head' },
-        h('div', { class: 'grow' },
-          h('div', { class: 'mut small' }, `${item.slot ? `Superset ${item.slot}) · ` : ''}Satz ${s + 1} von ${block.sets.length}`),
-          h('h2', { class: 'focus-name' }, itemTitle(live, i))),
-        mainTag(item),
-        moreButton(item, i, A)),
-      h('p', { class: 'mut small' }, [last ? `Letztes Mal: ${last}` : 'Noch kein letztes Mal', ` · Ziel: ${target}${item.perSide ? ' pro Seite' : ''}`].join('')),
-      lastNoteLine(item, true)),
-    variantChips(live, i, A),
-    ...focusWork(item, set, i, s, A, hold),
-    increaseButton(live, i, A),
-  ];
-}
-
-/**
- * Stepper und „Satz fertig“. Bei Haltezeit steht „Halten starten“ neben „Satz fertig“; läuft der Countdown,
- * nimmt seine Anzeige den Platz des Steppers ein und „Abbrechen“ den der Buttons (keine zusätzliche Höhe).
- */
-function focusWork(item, set, i, s, A, hold) {
-  const done = h('button', { class: 'btn big', 'data-fid': 'set-done', onclick: () => A.toggle(i, s) }, 'Satz fertig');
-  if (!holdSeconds(item, set)) return [...steppersFor(item, set, i, s, A), done];
-  if (holdRuns(hold, i, s)) {
-    return [
-      h('div', { class: 'card stp-card hold-card', role: 'group', 'aria-label': `Halten: ${item.name}, Satz ${s + 1}` },
-        h('div', { class: 'hold-mid' }, holdDisplay(hold, Date.now()))),
-      holdCancelButton(A, 'btn ghost big'),
-    ];
-  }
-  return [
-    ...steppersFor(item, set, i, s, A),
-    h('div', { class: 'focus-actions' }, holdStartButton(item, i, s, A, 'btn ghost big'), done),
-  ];
-}
-
 // ---------- Pausentimer ----------
 
-export function restBar(live, A, now = Date.now(), { undo = null, ready = false, view = 'list', hold = null } = {}) {
+export function restBar(live, A, now = Date.now(), { undo = null, ready = false, hold = null } = {}) {
   const rem = restRemaining(live, now);
   const running = rem > 0;
   const go = !running && ready;
   const allDone = !activeSlot(live);
-  const rir = rirBarItem(live, view);
-  return h('section', { class: `card rest${running ? ' running' : ''}${go ? ' ready' : ''}${rir != null ? ' has-rir' : ''}`, 'aria-label': 'Pausentimer' },
+  return h('section', { class: `card rest${running ? ' running' : ''}${go ? ' ready' : ''}`, 'aria-label': 'Pausentimer' },
     // Alles erledigt: keine Zeit mehr (es folgt keine Pause), damit Rückgängig und Abschließen nebeneinander passen.
     allDone && !running
       ? h('span')
@@ -495,7 +424,7 @@ export function restBar(live, A, now = Date.now(), { undo = null, ready = false,
         h('span', { id: 'rest-time', role: 'timer', 'aria-live': 'off' }, fmtClock(rem)),
         // Neben „Rückgängig“ ist kein Platz für das Wort (würde abgeschnitten, Review r4 iOS N-2); die Farbe zeigt den Zustand.
         undo && running ? null : h('small', {}, running ? 'Pause' : hold ? 'Halten' : go ? 'Los!' : 'Bereit')),
-    // Kurz nach einem Satz steht „Rückgängig“ an der Stelle von „+30 s“ (gleiche Höhe, Fokus-Modus passt weiter auf 375 × 630).
+    // Kurz nach einem Satz steht „Rückgängig“ an der Stelle von „+30 s“ (gleiche Höhe, die Leiste wird nicht höher).
     undo
       ? h('button', { class: 'btn ghost sm', 'data-fid': 'undo', 'aria-label': `Rückgängig: ${undo.text}`, onclick: A.undo }, 'Rückgängig')
       : running && !allDone ? h('button', { class: 'btn ghost sm', 'data-fid': 'rest-plus', 'aria-label': '+30 s, Pause verlängern', onclick: A.restPlus }, '+30 s') : h('span'),
@@ -504,31 +433,14 @@ export function restBar(live, A, now = Date.now(), { undo = null, ready = false,
       ? h('button', { class: 'btn sm finish', 'data-fid': 'finish-bar', 'aria-label': 'Training abschließen', onclick: A.askFinish }, 'Abschließen')
       : running ? h('button', { class: 'btn sm', 'data-fid': 'rest-skip', 'aria-label': 'Weiter, Pause beenden', onclick: A.restSkip }, 'Weiter') : h('span'),
     h('div', { class: 'rest-foot' },
-      viewToggle(view, A),
-      // Fokus nach dem letzten Satz einer Hauptübung: Frage mit Übungsname, darunter die Chips über die ganze Breite
-      // (Abstand zu „Rückgängig“/„Weiter“ siehe .has-rir, Review r4 iOS M-2/M-3).
-      rir != null
-        ? h('div', { class: 'rir-bar', 'data-fid': 'rir-bar' },
-          h('p', { class: 'rir-title' }, h('b', {}, live.items[rir].name), ` · RIR?${live.rirTarget ? ` Ziel ${rirTargetText(live.rirTarget)}` : ''}`),
-          rirChips(live, rir, A, 'rir-chips'))
-        : h('div', { class: 'next' }, undo ? `${undo.text}` : allDone ? 'Alle Sätze erledigt' : hold ? `Halten läuft: ${nextLabel(live)}` : `Als Nächstes: ${nextLabel(live)}`)));
+      h('div', { class: 'next' }, undo ? `${undo.text}` : allDone ? 'Alle Sätze erledigt' : hold ? `Halten läuft: ${nextLabel(live)}` : `Als Nächstes: ${nextLabel(live)}`)));
 }
 
-/** Ansicht wechseln, immer erreichbar unten in der Leiste (das Menü scrollt in der Liste weg). view: 'list' | 'focus'. */
-function viewToggle(view, A) {
-  const to = view === 'focus' ? 'list' : 'focus';
-  return h('button', {
-    class: 'icon-btn view-toggle', 'data-fid': 'view-toggle',
-    'aria-label': to === 'list' ? 'Zur Liste wechseln' : 'Zum Fokus wechseln',
-    onclick: () => A.setView(to),
-  }, icon(to));
-}
-
-export function liveView(live, view, A, extra = {}) {
+export function liveView(live, A, extra = {}) {
   const hold = extra.hold ?? null;
   return [
     ...header(live, A),
-    ...(view === 'focus' ? focusBody(live, A, hold) : listBody(live, A, hold, extra.warmupOpen)),
-    restBar(live, A, Date.now(), { ...extra, view }),
+    ...listBody(live, A, hold, extra.warmupOpen),
+    restBar(live, A, Date.now(), extra),
   ];
 }

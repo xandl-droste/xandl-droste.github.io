@@ -1,5 +1,5 @@
-// Live-Training: Liste, Bearbeiten, Autosave, Fokus passt auf 375×630, Stile, Abschluss, Verlauf.
-import { launch, btn, setFocusView, runFocusSession, report, BASE, openTestPlan } from './helpers.mjs';
+// Live-Training: Liste, Bearbeiten, Autosave, Sprung zum aktuellen Satz, Stile, Abschluss, Verlauf.
+import { launch, btn, runListSession, leaveAndReturn, activeVisible, report, BASE, openTestPlan } from './helpers.mjs';
 
 const { browser, page, problems, external, shot } = await launch();
 const noHScroll = async (n) => { const w = await page.evaluate(() => document.documentElement.scrollWidth); if (w > 375) problems.push(`${n}: horizontales Scrollen (${w})`); };
@@ -8,26 +8,25 @@ await page.goto(BASE);
 // Erststart: Stil folgt prefers-color-scheme (hier dunkel).
 const first = await page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('meta[name="theme-color"]').content]);
 if (first[0] !== 'dark' || first[1] !== '#0f1412') problems.push(`Erststart: Stil ${first.join(' / ')} statt dark`);
-// Menü im Onboarding: Stil und Ansicht wirken sofort und werden beim ersten Plan übernommen.
+// Menü im Onboarding: Stil wirkt sofort und wird beim ersten Plan übernommen. Eine Ansicht „Fokus“ gibt es seit 3.1 nicht mehr.
 await btn(page, 'Menü').click();
 await btn(page, 'Fancy', true).click();
-await btn(page, 'Fokus', true).click();
-const onb = await page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('[data-fid="seg-Ansicht im Training-focus"]')?.getAttribute('aria-pressed')]);
-if (onb.join() !== 'fancy,true') problems.push(`Onboarding-Menü: Stil/Ansicht ohne Wirkung (${onb.join()})`);
+const onb = await page.evaluate(() => document.documentElement.dataset.theme);
+if (onb !== 'fancy') problems.push(`Onboarding-Menü: Stil ohne Wirkung (${onb})`);
+if (await btn(page, 'Fokus', true).count()) problems.push('Menü: Ansicht „Fokus“ noch vorhanden');
 await btn(page, 'Schließen', true).click();
 await openTestPlan(page);
 await btn(page, 'Training starten').waitFor();
 if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== 'fancy') problems.push('Stil aus dem Onboarding nicht übernommen');
 await btn(page, 'Menü').click();
-if ((await page.locator('[data-fid="seg-Ansicht im Training-focus"]').getAttribute('aria-pressed')) !== 'true') problems.push('Ansicht aus dem Onboarding nicht übernommen');
 await btn(page, 'Dunkel', true).click();
-await btn(page, 'Liste', true).click();
 await btn(page, 'Schließen', true).click();
 await btn(page, 'Training starten').waitFor();
 await shot('01-heute'); await noHScroll('Heute');
 await btn(page, 'Training starten').click();
 await btn(page, 'Beenden', true).waitFor();
 await shot('02-liste'); await noHScroll('Liste');
+if (await page.locator('[data-fid="view-toggle"]').count()) problems.push('Leiste: Umschalter Liste/Fokus noch vorhanden');
 await btn(page, /Trap Bar Jump, Satz 1 abschließen/).click();
 // Abstand „Rückgängig“ – „Weiter“ im Timer: mindestens 16 px gegen Fehltaps (Review r3 iOS M-1).
 const restGap = await page.evaluate(() => {
@@ -86,28 +85,28 @@ await btn(page, 'Beenden', true).click();
 await btn(page, 'Training verwerfen').click();
 await btn(page, 'Ja, verwerfen').click();
 
-await setFocusView(page);
-// Fokus: Wert tippen (ohne Enter, wie auf der iPhone-Zahlentastatur) und direkt „Satz fertig“: ein Tap reicht, der Wert zählt.
+// Bearbeiten-Sheet: Wert tippen (ohne Enter, wie auf der iPhone-Zahlentastatur) und direkt „Fertig“: ein Tap reicht, der Wert zählt.
 await btn(page, 'Training starten').click();
+await btn(page, /Trap Bar Jump, Satz 1: .* Ändern/).click();
 const repsField = page.getByRole('textbox', { name: /^Wiederholungen/ });
 await repsField.click();
 await page.waitForTimeout(100);
 const sel = await repsField.evaluate((el) => el.selectionEnd - el.selectionStart === el.value.length);
 if (!sel) problems.push('Zahlenfeld: Inhalt beim Antippen nicht markiert');
 await page.keyboard.type('3');
-const before2 = await doneCount();
-await btn(page, 'Satz fertig').click();
-if ((await doneCount()) !== before2 + 1) problems.push('„Satz fertig“ direkt nach dem Tippen: erster Tap ging verloren');
-await btn(page, 'Menü').click(); await btn(page, 'Liste', true).click(); await btn(page, 'Schließen', true).click();
-if (!(await btn(page, /Trap Bar Jump, Satz 1:/).textContent()).includes('× 3')) problems.push(`„Satz fertig“ nach dem Tippen: Wert ${await btn(page, /Trap Bar Jump, Satz 1:/).textContent()}`);
+await btn(page, 'Fertig', true).click();
+if (await page.locator('.sheet').count()) problems.push('„Fertig“ direkt nach dem Tippen: erster Tap ging verloren');
+if (!(await btn(page, /Trap Bar Jump, Satz 1:/).textContent()).includes('× 3')) problems.push(`„Fertig“ nach dem Tippen: Wert ${await btn(page, /Trap Bar Jump, Satz 1:/).textContent()}`);
 await btn(page, 'Beenden', true).click();
 await btn(page, 'Training verwerfen').click();
 await btn(page, 'Ja, verwerfen').click();
-await setFocusView(page);
-for (const [label, key] of [['e1', null], ['e2', null], ['e1-nochmal', 'Einheit 1 – schwer']]) {
-  const n = await runFocusSession(page, { label, chooseKey: key, problems, shot });
+const seen = {};
+for (const [label, key] of [['e1', null], ['e2', null], ['e1-nochmal', 'Einheit 1 – schwer'], ['e2-nochmal', 'Einheit 2 – elastisch']]) {
+  const n = await runListSession(page, { label, chooseKey: key, problems, shot, seen });
   console.log(`${label}: ${n} Sätze`);
 }
+if (!seen.ssInc) problems.push('Steigerungsvorschlag im Superset nie gesehen (Prüfung nebeneinander/unter der Spalte lief nicht)');
+console.log(`Superset-Vorschläge: ${JSON.stringify(seen)}`);
 for (const theme of ['Hell', 'Fancy', 'Dunkel']) {
   await btn(page, 'Menü').click(); await btn(page, theme, true).click(); await btn(page, 'Schließen', true).click();
   await shot(`05-heute-${theme}`);
@@ -151,7 +150,7 @@ await shot('10-verlauf-loeschen');
 await btn(page, 'Ja, löschen', true).click();
 await page.getByText('Training gelöscht.').first().waitFor();
 const countAfter = await page.locator('.list-item').count();
-if (countAfter !== 2) problems.push(`Verlauf nach dem Löschen: ${countAfter} Trainings (vorher 3)`);
+if (countAfter !== 3) problems.push(`Verlauf nach dem Löschen: ${countAfter} Trainings (vorher 4)`);
 
 // ---------- Bedienung: Ton, Notiz vom letzten Mal, Gewichtsschritte, Später, Halten ----------
 await btn(page, 'Heute', true).click();
@@ -159,7 +158,6 @@ await btn(page, 'Heute', true).click();
 await btn(page, 'Menü').click();
 await btn(page, 'Leise', true).click();
 if ((await page.locator('[data-fid="seg-Signalton-quiet"]').getAttribute('aria-pressed')) !== 'true') problems.push('Ton: „Leise“ nicht gewählt');
-await btn(page, 'Liste', true).click();
 await btn(page, 'Schließen', true).click();
 // E1 in der Liste: Notiz bei jeder Übung, je ein Satz erledigt, speichern.
 await btn(page, 'Andere Einheit wählen').click();
@@ -201,38 +199,30 @@ await page.locator('[data-fid="more-0"]').click();
 await btn(page, /^Später:/).click();
 if (!(await page.locator('.tag', { hasText: 'später' }).count())) problems.push('Später: Tag fehlt');
 if (!(await page.locator('.rest .next').textContent()).includes('Back Squat')) problems.push(`Später: Als Nächstes ${await page.locator('.rest .next').textContent()}`);
-await setFocusView(page);
-await shot('11-fokus-notiz'); await noHScroll('Fokus');
-if ((await page.locator('.focus-name').textContent()) !== 'Back Squat') problems.push(`Später: Fokus zeigt ${await page.locator('.focus-name').textContent()}`);
-await btn(page, 'Optionen für Back Squat').click();
-await btn(page, 'Fertig', true).click();
-await btn(page, 'Menü').click(); await btn(page, 'Liste', true).click(); await btn(page, 'Schließen', true).click();
+const actName = await page.locator('.row.act, .ss-cell.act').first().locator('xpath=ancestor::section[1]').getAttribute('aria-label');
+if (actName !== 'Back Squat') problems.push(`Später: aktueller Satz in ${actName}`);
 await page.locator('[data-fid="more-0"]').click();
 await btn(page, /^Jetzt machen:/).click();
 if (await page.locator('.tag', { hasText: 'später' }).count()) problems.push('Jetzt machen: Tag bleibt');
 await btn(page, 'Beenden', true).click();
 await btn(page, 'Training verwerfen').click();
 await btn(page, 'Ja, verwerfen').click();
-// Fokus mit Notizen vom letzten Mal: passt weiter auf 375 × 630 (runFocusSession prüft jeden Satz).
-await setFocusView(page);
-console.log(`e1-notiz: ${await runFocusSession(page, { label: 'e1-notiz', chooseKey: 'Einheit 1 – schwer', problems, shot: null })} Sätze`);
-// Halten: Countdown im Fokus, kurze Haltezeit, schließt den Satz selbst ab.
+// Halten: Countdown in der Liste, kurze Haltezeit, schließt den Satz selbst ab.
 await btn(page, 'Andere Einheit wählen').click();
 await btn(page, 'Einheit 1 – schwer', true).click();
 await btn(page, 'Beenden', true).waitFor();
-for (let guard = 0; guard < 40 && (await page.locator('.focus-name').textContent()) !== 'Copenhagen Plank'; guard++) {
-  const before = await page.locator('.live-meta .mut').textContent();
-  await btn(page, 'Satz fertig').click();
-  await page.waitForFunction((t) => document.querySelector('.live-meta .mut')?.textContent !== t, before, { timeout: 5000 }).catch(() => {});
+const actChk = () => page.locator('.row.act button.chk, .ss-cell.act button.chk').first().getAttribute('aria-label');
+for (let guard = 0; guard < 40 && !(await actChk())?.includes('Copenhagen Plank'); guard++) {
+  await page.locator('.row.act button.chk, .ss-cell.act button.chk').first().click();
   await page.waitForTimeout(620);
 }
+await page.locator('.row.act .val, .ss-cell.act .val').first().click();
 const secIn = page.getByRole('textbox', { name: 'Haltezeit in s' });
 await secIn.fill('1'); await secIn.press('Enter');
+await btn(page, 'Fertig', true).click();
 await btn(page, /^Halten starten/).click();
-const fitHold = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
-if (fitHold[0] > fitHold[1] + 1) problems.push(`Halten: Fokus scrollt (${fitHold.join(' > ')})`);
 if (!(await page.locator('#hold-phase').textContent()).startsWith('Gleich')) problems.push(`Halten: Vorlauf zeigt ${await page.locator('#hold-phase').textContent()}`);
-await shot('12-fokus-halten');
+await shot('12-liste-halten');
 // Abbrechen: Satz bleibt offen.
 await page.waitForTimeout(700);
 const beforeHold = await doneCount();
@@ -254,27 +244,27 @@ if (!(await until(() => document.getElementById('hold-phase')?.textContent === '
 if (!(await until((n) => Number(document.querySelector('.live-meta .mut')?.textContent.match(/(\d+) von/)?.[1]) === n + 1, beforeHold, 12000))) problems.push('Halten: Satz nach dem Countdown nicht abgeschlossen');
 if (!(await page.locator('.rest').getByRole('button', { name: /^Rückgängig: .*Copenhagen Plank: Satz 1 erledigt/ }).count())) problems.push('Halten: kein Rückgängig nach dem Countdown');
 if (!(await page.locator('.rest.running').count())) problems.push('Halten: Pause startet nicht');
-// Wechsel von Fokus zu Liste: Der aktuelle Satz steht im sichtbaren Bereich.
-await setFocusView(page, 'Liste');
-const actBox = await page.locator('.row.act, .ss-cell.act').first().boundingBox();
-if (!actBox || actBox.y < 0 || actBox.y + actBox.height > 630) problems.push(`Liste nach Fokus: aktueller Satz nicht sichtbar (${JSON.stringify(actBox)})`);
-// Umschalter in der Leiste: ein Tap je Richtung, auch weit unten in der Liste erreichbar.
-await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-await btn(page, 'Zum Fokus wechseln', true).click();
-if (!(await page.locator('.focus-name').count())) problems.push('Umschalter: Fokus nicht geöffnet');
-const fitToggle = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
-if (fitToggle[0] > fitToggle[1] + 1) problems.push(`Umschalter: Fokus scrollt (${fitToggle.join(' > ')})`);
-await btn(page, 'Zur Liste wechseln', true).click();
-const actBox2 = await page.locator('.row.act, .ss-cell.act').first().boundingBox();
-if (!actBox2 || actBox2.y < 0 || actBox2.y + actBox2.height > 630) problems.push(`Umschalter: aktueller Satz in der Liste nicht sichtbar (${JSON.stringify(actBox2)})`);
-await shot('12-umschalter-liste');
-// Umschalter liegt nicht unter „Weiter“ (kein Fehltap beim Beenden der Pause).
-const under = await page.evaluate(() => {
-  const t = document.querySelector('[data-fid="view-toggle"]')?.getBoundingClientRect();
-  const w = document.querySelector('.rest [data-fid="rest-skip"], .rest [data-fid="finish-bar"]')?.getBoundingClientRect();
-  return t && w ? t.right > w.left && t.left < w.right : null;
-});
-if (under) problems.push('Umschalter liegt unter „Weiter“/„Abschließen“');
+// Zurück in die App: Die Liste springt zum aktuellen Satz (Betreiber, 3.1).
+await page.evaluate(() => window.scrollTo(0, 0));
+if (await activeVisible(page)) problems.push('Testaufbau: aktueller Satz schon oben sichtbar, Sprung nicht prüfbar');
+await leaveAndReturn(page);
+if (!(await activeVisible(page))) problems.push('Rückkehr in die App: aktueller Satz nicht sichtbar');
+await shot('12-rueckkehr-liste');
+// Steht der aktuelle Satz schon im Bild, bleibt die Liste stehen.
+const y0 = await page.evaluate(() => window.scrollY);
+await leaveAndReturn(page);
+if (Math.abs((await page.evaluate(() => window.scrollY)) - y0) > 1) problems.push('Rückkehr in die App: Liste springt, obwohl der aktuelle Satz sichtbar ist');
+// Offenes Sheet: kein Sprung (und keiner beim Schließen).
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.locator('[data-fid="more-0"]').click();
+await leaveAndReturn(page);
+await btn(page, 'Fertig', true).click();
+if ((await page.evaluate(() => window.scrollY)) !== 0) problems.push('Rückkehr mit offenem Sheet: Liste ist gesprungen');
+// Neustart der App mitten im Training: ebenfalls zum aktuellen Satz.
+await page.reload();
+await btn(page, 'Beenden', true).waitFor();
+await page.waitForTimeout(200);
+if (!(await activeVisible(page))) problems.push('Neustart im Training: aktueller Satz nicht sichtbar');
 // Liste, alle Sätze erledigt: genau ein Abschluss-Knopf unten in der Leiste, die Karte hat keinen eigenen.
 for (let guard = 0; guard < 60; guard++) {
   const open = page.locator('[data-fid^="chk-"]:not(.done)');
@@ -296,12 +286,10 @@ const ends = await page.evaluate(() => ({
   listBtn: document.querySelectorAll('[data-fid="finish-list"]').length,
 }));
 if (ends.card !== 1 || ends.cardBtns !== 0 || ends.bar !== 1 || ends.listBtn !== 0) problems.push(`Liste, alles erledigt: Abschluss-Knöpfe ${JSON.stringify(ends)}`);
-// Wechsel zu Fokus und zurück: Liste springt zur Karte „Alle Sätze erledigt“.
-await setFocusView(page);
-if (await page.locator('[data-fid="all-done"] button').count()) problems.push('Fokus, alles erledigt: Karte hat einen eigenen Knopf');
-await setFocusView(page, 'Liste');
-const doneBox = await page.locator('[data-fid="all-done"]').boundingBox();
-if (!doneBox || doneBox.y < 0 || doneBox.y + doneBox.height > 630) problems.push(`Liste nach Fokus: „Alle Sätze erledigt“ nicht sichtbar (${JSON.stringify(doneBox)})`);
+// Rückkehr in die App, alles erledigt: Liste springt zur Karte „Alle Sätze erledigt“.
+await page.evaluate(() => window.scrollTo(0, 0));
+await leaveAndReturn(page);
+if (!(await activeVisible(page))) problems.push('Rückkehr in die App: „Alle Sätze erledigt“ nicht sichtbar');
 await btn(page, 'Beenden', true).click();
 await btn(page, 'Training verwerfen').click();
 await btn(page, 'Ja, verwerfen').click();

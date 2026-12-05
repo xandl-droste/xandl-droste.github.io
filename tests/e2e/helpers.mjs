@@ -35,8 +35,15 @@ export async function launch({ width = 375, height = 630, colorScheme = 'dark', 
   const origin = new URL(BASE).origin;
   page.on('request', (r) => { const u = r.url(); if (!u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:')) external.push(u); });
   page.on('pageerror', (e) => problems.push(`JS-Fehler: ${e}`));
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(`Konsole: ${m.text()}`); });
-  const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+  // WebKit: Für Screenshots fügt Playwright ein eigenes Stylesheet ein (u. a. Cursor ausblenden). Die CSP der App blockiert es
+  // und WebKit meldet das als Konsolenfehler. Diese Meldung zählt nur während eines Screenshots nicht als Problem.
+  let shooting = false;
+  const screenshotCsp = (text) => shooting && type === pw.webkit && text.startsWith('Refused to apply a stylesheet');
+  page.on('console', (m) => { if (m.type() === 'error' && !screenshotCsp(m.text())) problems.push(`Konsole: ${m.text()}`); });
+  const shot = async (name) => {
+    shooting = true;
+    try { return await page.screenshot({ path: `${SHOTS}/${name}.png` }); } finally { shooting = false; }
+  };
   return { browser, ctx, page, problems, external, shot };
 }
 
@@ -50,14 +57,11 @@ export async function openTestPlan(page) {
   await btn(page, 'Training starten').waitFor();
 }
 
-export async function setFocusView(page, view = 'Fokus') {
-  await btn(page, 'Menü').click();
-  await btn(page, view, true).click();
-  await btn(page, 'Schließen', true).click();
-}
-
-/** Ein komplettes Training im Fokus-Modus durchklicken. Prüft dabei, dass nichts scrollt. */
-export async function runFocusSession(page, { label, chooseKey, kg = '50', problems, shot }) {
+/**
+ * Ein komplettes Training in der Liste durchklicken: offene Sätze der Reihe nach abhaken, fehlendes Gewicht vorher im
+ * Bearbeiten-Sheet eintragen. Prüft dabei Steigerungsvorschläge im Superset (nebeneinander unter der eigenen Spalte).
+ */
+export async function runListSession(page, { label, chooseKey, kg = '50', problems, shot, seen = {} }) {
   if (chooseKey) {
     await btn(page, 'Andere Einheit wählen').click();
     await btn(page, chooseKey, true).click();
@@ -66,24 +70,45 @@ export async function runFocusSession(page, { label, chooseKey, kg = '50', probl
   }
   await btn(page, 'Beenden', true).waitFor();
   let n = 0;
-  while (await btn(page, 'Satz fertig').count()) {
-    const kgIn = page.getByRole('textbox', { name: /gewicht in kg/i });
-    if (await kgIn.count()) {
-      if (!(await kgIn.inputValue())) { await kgIn.fill(kg); await kgIn.press('Enter'); }
+  for (let guard = 0; guard < 80; guard++) {
+    const chk = page.locator('button.chk:not(.done)').first();
+    if (!(await chk.count())) break;
+    const fid = await chk.getAttribute('data-fid');
+    const val = page.locator(`[data-fid="${fid.replace('chk-', 'val-')}"]`);
+    if ((await val.getAttribute('aria-label')).includes('Gewicht offen')) {
+      await val.click();
+      const title = await page.locator('.sheet h2').textContent();
+      const kgIn = page.getByRole('textbox', { name: /gewicht in kg/i });
+      if (BODYWEIGHT.has(title.split(' · ')[0]) && await page.locator('.sheet .stp-multi').count()) problems.push(`${label}: Gewichts-Stepper bei Körpergewicht-Übung ${title}`);
+      if (await kgIn.count()) { await kgIn.fill(kg); await kgIn.press('Enter'); }
+      await btn(page, 'Fertig', true).click();
     }
     const m = await page.evaluate(() => ({
-      h: document.documentElement.scrollHeight, vh: innerHeight,
-      name: document.querySelector('.focus-name')?.textContent,
       inc: !!document.querySelector('[data-fid^="inc-"]'), chips: !!document.querySelector('.chips'),
-      kgStepper: !!document.querySelector('.stp-multi'),
+      // Steigerung im Superset: beide Vorschläge in einer Zeile, jeder unter der Spalte seiner Übung.
+      ssInc: [...document.querySelectorAll('.ss-inc')].map((row) => {
+        const card = row.closest('.card');
+        const cells = [...card.querySelectorAll('.ss-row')].at(0)?.children ?? [];
+        const btns = [...row.children].map((c) => (c.tagName === 'BUTTON' ? c.getBoundingClientRect() : null));
+        const cols = [cells[1], cells[2]].map((c) => c?.getBoundingClientRect() ?? null);
+        return btns.slice(1).map((b, k) => (b && cols[k] ? { top: Math.round(b.top), dl: Math.round(Math.abs(b.left - cols[k].left)), dr: Math.round(Math.abs(b.right - cols[k].right)) } : null));
+      }),
     }));
-    if (m.kgStepper && BODYWEIGHT.has(m.name?.split(' · ')[0])) problems.push(`${label}: Gewichts-Stepper bei Körpergewicht-Übung ${m.name}`);
-    if (m.h > m.vh + 1) problems.push(`${label}: Fokus scrollt bei ${m.name} (${m.h} > ${m.vh})`);
+    for (const row of m.ssInc) {
+      const b = row.filter(Boolean);
+      if (b.length) seen.ssInc = (seen.ssInc ?? 0) + 1;
+      if (b.length === 2) seen.ssIncBoth = true;
+      if (b.length === 2 && b[0].top !== b[1].top) problems.push(`${label}: Steigerungsvorschläge im Superset nicht nebeneinander`);
+      if (b.some((x) => x.dl > 1 || x.dr > 1)) problems.push(`${label}: Steigerungsvorschlag nicht unter der Spalte seiner Übung ${JSON.stringify(row)}`);
+    }
     if (shot && (m.inc || m.chips)) await shot(`${label}-${n}`);
-    const before = await page.locator('.live-meta .mut').textContent();
-    await btn(page, 'Satz fertig').click();
-    // Doppeltipp-Sperre: ein zweiter Tap innerhalb von 600 ms zählt nicht. Daher auf den Fortschritt warten.
-    await page.waitForFunction((t) => document.querySelector('.live-meta .mut')?.textContent !== t, before, { timeout: 5000 }).catch(() => {});
+    if (shot && seen.ssIncBoth && !seen.ssIncShot) {
+      seen.ssIncShot = true;
+      await page.evaluate(() => [...document.querySelectorAll('.ss-inc')].find((r) => r.querySelectorAll('button').length === 2)?.scrollIntoView({ block: 'center' }));
+      await shot('superset-steigerung');
+    }
+    await page.locator(`[data-fid="${fid}"]`).click();
+    // Doppeltipp-Sperre: ein zweiter Tap innerhalb von 600 ms zählt nicht.
     await page.waitForTimeout(620);
     n++;
   }
@@ -93,6 +118,27 @@ export async function runFocusSession(page, { label, chooseKey, kg = '50', probl
   await btn(page, 'Beenden und speichern').click();
   await btn(page, 'Zur Übersicht').click();
   return n;
+}
+
+/** Zurück in die App simulieren (visibilitychange hidden → visible). */
+export async function leaveAndReturn(page) {
+  await page.evaluate(() => {
+    const set = (v) => Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+    set('hidden'); document.dispatchEvent(new Event('visibilitychange'));
+    set('visible'); document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(200);
+}
+
+/** Aktueller Satz bzw. „Alle Sätze erledigt“ ganz im sichtbaren Bereich (über der Pausenleiste)? */
+export async function activeVisible(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('.row.act, .ss-cell.act') ?? document.querySelector('[data-fid="all-done"]');
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const bar = document.querySelector('.card.rest')?.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= Math.min(bar ? bar.top : innerHeight, innerHeight) + 1;
+  });
 }
 
 export function report(name, { problems, external }) {

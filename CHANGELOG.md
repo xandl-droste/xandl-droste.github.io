@@ -2,6 +2,15 @@
 
 Versionen nach dem Schema MAJOR.MINOR.PATCH (Regeln in `CLAUDE.md`). Jede Version ist ein Tag `vX.Y.Z` auf `main`.
 
+## 3.1.0
+
+Rückmeldungen des Betreibers aus dem Training. Dateien bleiben unverändert lesbar (Schema 3).
+
+- Im Training gibt es nur noch die Liste. Die Ansicht „Fokus“ entfällt mit Menüpunkt „Ansicht im Training“ und Umschalter in der Pausenleiste. Die RIR-Frage steht wie bisher in der Liste direkt in der Karte. `settings.view` in älteren Dateien bleibt gültig und wird nicht mehr beachtet.
+- Bei der Rückkehr in die App, nach einem Neustart mitten im Training und beim Fortsetzen springt die Liste zum aktuellen Satz, wenn er nicht sichtbar ist.
+- Steigerungsvorschläge im Superset stehen nebeneinander, jeder unter der Spalte seiner Übung („Alle Wdh. geschafft: +2,5 kg“).
+- Behoben: Im Sheet „Anderes Training“ ragte das Datumsfeld unter iOS in das Dauerfeld.
+
 ## 3.0.0
 
 Neues Dateiformat (Schema 3, siehe `docs/entwurf-andere-trainingsarten.md`). Dateien aus 1.x und 2.x werden weiter gelesen, Dateien aus 3.0 sind für 2.x nicht lesbar. Plandateien bleiben unverändert.

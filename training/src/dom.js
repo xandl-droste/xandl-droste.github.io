@@ -40,9 +40,6 @@ const ICONS = {
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
   more: ['M6 12h.01', 'M12 12h.01', 'M18 12h.01'],
   close: ['M6 6l12 12', 'M18 6L6 18'],
-  // Ansicht wechseln: Liste (Zeilen mit Punkten) bzw. Fokus (eine Karte).
-  list: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
-  focus: ['M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M8 10h8', 'M8 14h5'],
 };
 
 /** Inline-SVG-Icon, rein dekorativ (Beschriftung kommt vom Button). */

@@ -61,7 +61,7 @@ const S = {
   sheetReturn: null, // data-fid des Auslösers eines Sheets
   hold: null, // { i, s, liveId, startedAt, sec, perSide, index } laufender Countdown (nur im Speicher)
   warmupOpen: null, // id des Trainings, dessen Warm-up aufgeklappt ist (nur im Speicher)
-  scrollToActive: false, // nach dem Wechsel zur Liste einmal zum aktuellen Satz scrollen
+  scrollToActive: false, // beim nächsten Zeichnen einmal zum aktuellen Satz scrollen (Fortsetzen, Rückkehr in die App)
   finishInput: null, // { liveId, rpe, note } Eingaben im Dialog „Training beenden?“ (nur im Speicher)
   loadProblem: null, // Hinweis beim Start, wenn der gespeicherte Stand nicht passte
   archive: null, // im Archiv geöffnete Datei (nur im Speicher, nur lesen), siehe views/archive.js
@@ -104,9 +104,9 @@ function currentTheme() {
 window.addEventListener('hashchange', () => {
   if (location.hash === '#info' && S.ready && S.screen !== 'info') openInfo();
 });
-const currentView = () => activeSettings().view ?? 'list';
 const currentSound = () => activeSettings().sound ?? DEFAULT_SOUND;
-const settingsForNewFile = () => ({ theme: currentTheme(), view: currentView(), sound: activeSettings().sound });
+// settings.view bleibt in der Datei (ältere Dateien haben dort ggf. 'focus'), die App nutzt es seit 3.1 nicht mehr.
+const settingsForNewFile = () => ({ theme: currentTheme(), sound: activeSettings().sound });
 
 // Ton nur, wenn eingeschaltet. unlock* nur aus Tap-Handlern aufrufen (iOS).
 const unlockSound = () => { if (currentSound() !== 'off') unlockAudio(); };
@@ -303,7 +303,6 @@ function footerLink() {
 // ---------- Menü ----------
 
 function updateSettings(patch) {
-  if (patch.view === 'list' && currentView() !== 'list' && S.live) S.scrollToActive = true;
   if (!S.file) {
     draftSettings = { ...draftSettings, ...patch };
     render();
@@ -317,9 +316,6 @@ function menuSheet() {
     h('div', { class: 'stack' },
       h('div', { class: 'mut' }, 'Stil'),
       seg([['light', 'Hell'], ['dark', 'Dunkel'], ['fancy', 'Fancy']], currentTheme(), (v) => updateSettings({ theme: v }), 'Stil')),
-    h('div', { class: 'stack' },
-      h('div', { class: 'mut' }, 'Ansicht im Training'),
-      seg([['list', 'Liste'], ['focus', 'Fokus']], currentView(), (v) => updateSettings({ view: v }), 'Ansicht im Training')),
     h('div', { class: 'stack' },
       h('div', { class: 'mut' }, 'Signalton'),
       seg([['off', 'Aus'], ['quiet', 'Leise'], ['loud', 'Laut']], currentSound(), (v) => {
@@ -976,6 +972,8 @@ function resumeLive() {
   unlockSound();
   keepAwake(true);
   go('live');
+  S.scrollToActive = true;
+  scrollToActiveSetOnce('live');
 }
 
 /** Rückfrage vor dem Verwerfen. back: Sheet, zu dem „Abbrechen“ zurückkehrt (z. B. „Training beenden?“, Review r7 iOS N-2). */
@@ -1004,11 +1002,6 @@ let lastToggleAt = 0;
 let undoTimer = null;
 
 const A = {
-  /** Ansicht im Training wechseln (Umschalter in der Leiste, gleiche Einstellung wie im Menü). */
-  setView(view) {
-    updateSettings({ view });
-    announce(view === 'list' ? 'Ansicht Liste' : 'Ansicht Fokus');
-  },
   /** Warm-up auf- oder zugeklappt: merken, damit Neuzeichnen es nicht schließt. Kein render nötig. */
   warmupToggle(open) {
     if (!S.live) return;
@@ -1387,7 +1380,7 @@ const SCREENS = {
   home: homeScreen,
   hist: histScreen,
   plan: () => planView(S.file, PA),
-  live: () => liveView(S.live, currentView(), A, { undo: S.undo, ready: Date.now() < S.readyUntil, hold: S.hold, warmupOpen: S.warmupOpen === S.live.session.id }),
+  live: () => liveView(S.live, A, { undo: S.undo, ready: Date.now() < S.readyUntil, hold: S.hold, warmupOpen: S.warmupOpen === S.live.session.id }),
   done: doneScreen,
   info: () => infoScreen(closeInfo),
   arch: archScreen,
@@ -1428,7 +1421,7 @@ function render() {
     return;
   }
   const nodes = [screen === 'info' ? null : menuButton(), body];
-  // Info-Link auf jedem Bildschirm außer im laufenden Training (dort über das Menü, damit der Fokus-Modus ohne Scrollen passt).
+  // Info-Link auf jedem Bildschirm außer im laufenden Training (dort über das Menü).
   if (screen !== 'live' && screen !== 'info') nodes.push(footerLink());
   if (['home', 'hist', 'plan', 'arch'].includes(screen) && S.file) nodes.push(tabs());
   if (S.sheet) nodes.push(S.sheet());
@@ -1446,13 +1439,21 @@ function render() {
   scrollToActiveSetOnce(screen);
 }
 
-/** Nach dem Wechsel von Fokus zu Liste: aktuellen Satz (oder „Alle Sätze erledigt“) in die Mitte holen, sobald kein Sheet mehr offen ist. */
+/**
+ * Beim Fortsetzen und bei der Rückkehr in die App: aktuellen Satz (oder „Alle Sätze erledigt“) in die Mitte holen,
+ * sobald kein Sheet mehr offen ist. Steht er schon ganz im sichtbaren Bereich (über der Pausenleiste), bleibt die Liste stehen.
+ */
 function scrollToActiveSetOnce(screen) {
   if (!S.scrollToActive || S.sheet) return;
   S.scrollToActive = false;
-  if (screen !== 'live' || currentView() !== 'list') return;
+  if (screen !== 'live') return;
   const el = root.querySelector('.row.act, .ss-cell.act') ?? root.querySelector('[data-fid="all-done"]');
-  el?.scrollIntoView({ block: 'center' });
+  if (!el) return;
+  const box = el.getBoundingClientRect();
+  const bar = root.querySelector('.card.rest');
+  const barTop = bar && getComputedStyle(bar).position !== 'static' ? bar.getBoundingClientRect().top : window.innerHeight;
+  if (box.top >= 0 && box.bottom <= Math.min(barTop, window.innerHeight)) return;
+  el.scrollIntoView({ block: 'center' });
 }
 
 // Timer: nur die Anzeige aktualisieren, nicht neu rendern.
@@ -1518,7 +1519,11 @@ setInterval(() => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && S.live) saveLiveNow();
-  if (document.visibilityState === 'visible') softRender();
+  if (document.visibilityState === 'visible') {
+    // Zurück in der App: Liste zum aktuellen Satz, außer ein Sheet ist offen oder es wird gerade getippt.
+    if (S.screen === 'live' && S.live && !S.sheet && !isEditing()) S.scrollToActive = true;
+    softRender();
+  }
 });
 
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => render());
@@ -1567,6 +1572,8 @@ async function boot() {
     } else S.live = null;
     S.lastExport = S.file ? st.lastExport : null;
     S.screen = S.file ? (S.live ? 'live' : 'home') : 'empty';
+    // Neustart der App mitten im Training (iOS beendet sie im Hintergrund oft): gleich zum aktuellen Satz.
+    if (S.live) S.scrollToActive = true;
     if (S.live) document.addEventListener('pointerdown', () => { if (S.live) keepAwake(true); }, { once: true });
     if (location.hash === '#info') {
       S.infoReturn = S.screen;

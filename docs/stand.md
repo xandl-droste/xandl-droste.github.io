@@ -22,6 +22,29 @@ Veröffentlicht wird mit `develop` → `main` als Merge-Commit (README: GitHub P
 
 ## Offen
 
+### Version 3.1: Rückmeldungen aus dem Training (live seit 2026-12-05, Tag `v3.1.0`)
+
+Per Squash-Merge in `develop` (2026-12-05), Version 3.1.0 (Minor: Dateien unverändert, Schema 3), `CHANGELOG.md` eingetragen.
+
+| Rückmeldung des Betreibers | Stand |
+|---|---|
+| Nur noch die Liste, kein Fokus | erledigt: Ansicht „Fokus“, Menüpunkt „Ansicht im Training“, Umschalter und RIR-Chips in der Pausenleiste entfernt. `settings.view` bleibt im Validator erlaubt (ältere Dateien), neue Dateien schreiben weiter `view: 'list'` als Vorgabe von `createTrainingFile` |
+| Rückkehr in die App springt nicht zum aktuellen Satz | erledigt: Sprung bei `visibilitychange` (sichtbar), beim Start mit laufendem Training und bei „Training fortsetzen“ |
+| Datumsfeld im Sheet „Anderes Training“ | erledigt: Datumsfeld ohne eigenes Aussehen, feste Höhe 44 px, bleibt in seiner Spalte. In Chromium und WebKit geprüft |
+| Steigerungsvorschläge im Superset nebeneinander | erledigt: eigene Zeile unter den Sätzen, je Vorschlag unter der Spalte seiner Übung, zweizeilig („Alle Wdh. geschafft:“ / „+2,5 kg“) |
+
+`npm test` 211/211, `npm run e2e` grün (Chromium). Browser-Prüfungen auf die Liste umgestellt (`runListSession`, `leaveAndReturn`, `activeVisible` in `tests/e2e/helpers.mjs`), neue Prüfungen für Sprung zum aktuellen Satz, Superset-Vorschläge und Datumsfeld.
+
+Selbst getroffene Entscheidungen:
+- Fokus ersatzlos entfernt: Alles, was er konnte (Stepper, Halten, RIR, Notiz vom letzten Mal), gibt es auch in der Liste bzw. im Bearbeiten-Sheet.
+- Der Sprung zum aktuellen Satz passiert nur, wenn er nicht schon ganz über der Pausenleiste sichtbar ist, und nicht bei offenem Sheet oder während des Tippens. Beim Starten eines neuen Trainings bleibt die Liste oben (Warm-up sichtbar).
+- Ab ca. 150 % Zoom (unter 280 px) stehen die Superset-Vorschläge untereinander wie die Sätze.
+- Der Test „Dialog Training beenden passt ohne Scrollen“ prüfte bisher die Seite hinter dem Sheet. Er prüft jetzt, dass „Speichern“ ohne Scrollen sichtbar ist (das Sheet selbst scrollt bei 375 × 630 um ca. 40 px, schon vor 3.1).
+
+**Entscheidung des Betreibers (2026-12-05):** Keine Reviews für 3.1, der Test am iPhone reicht.
+
+**Übergabe ins öffentliche Repo (2026-12-05):** erledigt wie bei 2.0 und 3.0. Ein Squash-Commit auf `feature/rueckmeldungen-3-1` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.1.0`, ausgeliefert.
+
 ### Version 3.0: andere Trainingsarten (live seit 2026-11-24, Tag `v3.0.0`)
 
 Vorhaben: Trainings anderer Art (z. B. „Beachvolleyball · 90 min · RPE 6“) im selben Log wie die Krafttrainings. Ausgangspunkt: `docs/entwurf-2.0.md`, Abschnitt 2.4, und `docs/wishlist.md`. Der Betreiber arbeitet vom iPhone aus über die Claude-App mit einer Cloud-Sitzung.
@@ -178,3 +201,14 @@ PLAYWRIGHT_BROWSERS_PATH=/private/tmp/claude-502/ios-review/browsers node tests/
 ```
 
 Auf Port 8765 testet der Betreiber selbst, die Browser-Prüfungen liefen deshalb auf 8766.
+
+## Browser-Prüfungen in WebKit (Cloud, Stand 2026-12-05)
+
+Gehört zu 3.1 (nur Tests und Doku).
+
+- Cloud-Umgebung „Workout App“: Setup-Skript installiert WebKit für Playwright 1.63, Host `cdn.playwright.dev` freigegeben, `PLAYWRIGHT_MODULE` gesetzt. Damit laufen `npm run e2e` und `BROWSER=webkit npm run e2e` ohne weitere Vorbereitung (App auf Port 8765 ausliefern).
+- `tests/e2e/helpers.mjs`: In WebKit meldet die CSP Playwrights Screenshot-Stylesheet als Konsolenfehler. Diese Meldung zählt nur während `shot()` nicht als Problem.
+- `tests/e2e/offline.e2e.mjs`: In WebKit schneidet `ctx.setOffline` auch den Service Worker vom Cache ab (die App selbst läuft offline, gegengeprüft durch Beenden des Servers). In WebKit startet die Prüfung deshalb einen eigenen Server (Port der App + 10, Standard 8775) und beendet ihn.
+- Ergebnis vor 3.1: Chromium alle grün. WebKit alle grün bis auf `anderes-training`, das unter Last gelegentlich scheitert (2 von 6 Läufen): Der Touch-Test zu Review r5 iOS H-1 („Speichern“ nach dem Tippen der Dauer) verliert den ersten Tap, wenn zwischen `pointerup` und `click` mehr als `TAP_SETTLE_MS` (450 ms) liegen.
+- Ergebnis mit 3.1 (jede Prüfung einzeln): Chromium alle grün. WebKit alle grün (`insecure` nur Chromium), auch die neuen Prüfungen von 3.1 (Sprung zum aktuellen Satz, Superset-Vorschläge, Datumsfeld). Das Datumsfeld ist damit in WebKit geprüft.
+
