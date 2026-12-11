@@ -296,24 +296,30 @@ export function stepValue(value, delta) {
 // ---------- Halten (Countdown für Haltezeit-Übungen) ----------
 
 export const HOLD_LEAD_SEC = 5; // Vorlauf „Gleich geht's los“
-export const HOLD_SWITCH_SEC = 5; // Seitenwechsel bei pro-Seite-Übungen
+export const HOLD_SWITCH_SEC = 5; // Seitenwechsel bei pro-Seite-Übungen (Vorgabe)
+export const HOLD_SWITCH_OPTIONS = [5, 10, 15, 20]; // wählbar im Menü (nur auf dem Gerät gespeichert)
+
+/** Gültige Seitenwechsel-Zeit: einer der wählbaren Werte, sonst die Vorgabe. */
+export function holdSwitchSec(value) {
+  return HOLD_SWITCH_OPTIONS.includes(value) ? value : HOLD_SWITCH_SEC;
+}
 
 /** Abschnitte eines Countdowns: Vorlauf, Halten (bei perSide: Seite 1, Wechsel, Seite 2). */
-export function holdPhases(sec, perSide) {
+export function holdPhases(sec, perSide, switchSec = HOLD_SWITCH_SEC) {
   const out = [{ phase: 'lead', side: null, sec: HOLD_LEAD_SEC }];
-  if (perSide) out.push({ phase: 'hold', side: 1, sec }, { phase: 'switch', side: null, sec: HOLD_SWITCH_SEC }, { phase: 'hold', side: 2, sec });
+  if (perSide) out.push({ phase: 'hold', side: 1, sec }, { phase: 'switch', side: null, sec: holdSwitchSec(switchSec) }, { phase: 'hold', side: 2, sec });
   else out.push({ phase: 'hold', side: null, sec });
   return out;
 }
 
 /**
  * Stand eines Countdowns zum Zeitpunkt now, nur aus Zeitstempeln berechnet (übersteht App-Wechsel).
- * @param {{startedAt: number, sec: number, perSide?: boolean}} hold startedAt in ms
+ * @param {{startedAt: number, sec: number, perSide?: boolean, switchSec?: number}} hold startedAt in ms
  * @returns {{phase: 'lead'|'hold'|'switch'|'done', side: 1|2|null, index: number, remaining: number,
  *   phaseStartedAt: number, endsAt: number, finished: boolean}} remaining in Sekunden (aufgerundet)
  */
-export function holdPhase({ startedAt, sec, perSide = false }, now = Date.now()) {
-  const phases = holdPhases(sec, perSide);
+export function holdPhase({ startedAt, sec, perSide = false, switchSec = HOLD_SWITCH_SEC }, now = Date.now()) {
+  const phases = holdPhases(sec, perSide, switchSec);
   const endsAt = startedAt + phases.reduce((n, p) => n + p.sec, 0) * 1000;
   let t = startedAt;
   for (let k = 0; k < phases.length; k++) {

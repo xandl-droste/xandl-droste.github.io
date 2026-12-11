@@ -2,6 +2,16 @@
 
 Versionen nach dem Schema MAJOR.MINOR.PATCH (Regeln in `CLAUDE.md`). Jede Version ist ein Tag `vX.Y.Z` auf `main`.
 
+## 3.2.0
+
+Rückmeldungen des Betreibers (iPhone 13 mini). Dateien bleiben unverändert lesbar (Schema 3).
+
+- Menü: „Seitenwechsel beim Halten“ mit 5, 10, 15 oder 20 s (bisher fest 5 s). Gespeichert nur auf dem Gerät, nicht in der Trainingsdatei.
+- Behoben: Die Pausenleiste stand unter iOS nach dem Sprung zum aktuellen Satz mitten auf dem Bildschirm und wanderte beim Scrollen mit. Der Sprung scrollt jetzt nur noch die Seite.
+- Behoben: Die Tastatur verdeckte unter iOS im Hochformat das Notizfeld in Sheets (z. B. Notiz zur Übung), das Sheet ließ sich nicht scrollen. Sheets enden jetzt über der Tastatur und scrollen das Feld ins Bild.
+- Nach dem Schließen der Tastatur prüft die App, ob iOS den sichtbaren Ausschnitt falsch meldet (bekannter Fehler in iOS 26), und lässt ihn dann neu bestimmen.
+- Review Runde 8 (iOS/UX und Code-Qualität, keine kritischen oder hohen Findings): Antworten in `reviews/umsetzung-r8.md`. Neue Browser-Prüfung `tests/e2e/tastatur.e2e.mjs`.
+
 ## 3.1.0
 
 Rückmeldungen des Betreibers aus dem Training. Dateien bleiben unverändert lesbar (Schema 3).

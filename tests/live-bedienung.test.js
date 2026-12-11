@@ -5,7 +5,7 @@ import { validatePlan, validateSession, validateTrainingFile } from '../training
 import { createTrainingFile } from '../training/src/model/training-file.js';
 import {
   startLive, slotOrder, activeSlot, progress, toggleSet, setSkipped, restoreLive, finishLive,
-  isDeferred, setDeferred, canDefer, stepValue, KG_STEPS, holdPhase, holdPhases, HOLD_LEAD_SEC, HOLD_SWITCH_SEC,
+  isDeferred, setDeferred, canDefer, stepValue, KG_STEPS, holdPhase, holdPhases, HOLD_LEAD_SEC, HOLD_SWITCH_SEC, HOLD_SWITCH_OPTIONS, holdSwitchSec,
 } from '../training/src/model/live.js';
 import { planRaw, session, block } from './helpers.js';
 
@@ -95,6 +95,21 @@ test('Halten: Abschnitte ohne und mit Seitenwechsel', () => {
   assert.deepEqual(holdPhases(20, false).map((p) => [p.phase, p.side, p.sec]), [['lead', null, HOLD_LEAD_SEC], ['hold', null, 20]]);
   assert.deepEqual(holdPhases(20, true).map((p) => [p.phase, p.side, p.sec]),
     [['lead', null, HOLD_LEAD_SEC], ['hold', 1, 20], ['switch', null, HOLD_SWITCH_SEC], ['hold', 2, 20]]);
+});
+
+test('Halten: Seitenwechsel-Zeit wählbar, ungültige Werte fallen auf die Vorgabe zurück', () => {
+  assert.deepEqual(HOLD_SWITCH_OPTIONS, [5, 10, 15, 20]);
+  assert.equal(holdSwitchSec(15), 15);
+  for (const bad of [null, undefined, 0, 7, NaN, '10', 60]) assert.equal(holdSwitchSec(bad), HOLD_SWITCH_SEC);
+  assert.equal(holdPhases(20, true, 15)[2].sec, 15);
+  assert.equal(holdPhases(20, true, 3)[2].sec, HOLD_SWITCH_SEC);
+  // Seite 2 beginnt nach Vorlauf + 20 s + 15 s Wechsel.
+  const t0 = 1_000_000;
+  const hold = { startedAt: t0, sec: 20, perSide: true, switchSec: 15 };
+  assert.equal(holdPhase(hold, t0 + (HOLD_LEAD_SEC + 20 + 14) * 1000).phase, 'switch');
+  const side2 = holdPhase(hold, t0 + (HOLD_LEAD_SEC + 20 + 15) * 1000);
+  assert.deepEqual([side2.phase, side2.side, side2.remaining], ['hold', 2, 20]);
+  assert.equal(holdPhase(hold, t0).endsAt, t0 + (HOLD_LEAD_SEC + 20 + 15 + 20) * 1000);
 });
 
 test('Halten: Phase und Restzeit aus Zeitstempeln', () => {

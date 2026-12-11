@@ -20,7 +20,7 @@ import { finishInto, isAlreadyFinished, dropDuplicateSessions } from './model/fi
 import {
   startLive, toggleSet, updateSet, addSet, removeSet, setSkipped, setNote, setVariant, applyIncreaseTo,
   extendRest, clearRest, restRemaining, summarize, progress, hasAnyDone, restoreLive,
-  activeSlot, isDeferred, setDeferred, canDefer, holdPhase, localDate, setRir,
+  activeSlot, isDeferred, setDeferred, canDefer, holdPhase, localDate, setRir, HOLD_SWITCH_OPTIONS, holdSwitchSec,
 } from './model/live.js';
 import { liveView, steppersFor, holdLabel, holdSeconds, lastNoteText, RIR_VALUES, rirText, rirTargetText } from './views/live.js';
 import { unlockAudio, beep, DEFAULT_SOUND } from './sound.js';
@@ -105,6 +105,17 @@ window.addEventListener('hashchange', () => {
   if (location.hash === '#info' && S.ready && S.screen !== 'info') openInfo();
 });
 const currentSound = () => activeSettings().sound ?? DEFAULT_SOUND;
+
+// Seitenwechsel beim Halten: nur auf diesem Gerät gespeichert (nicht in der Trainingsdatei, damit ältere Versionen
+// die Dateien weiter lesen können).
+const SWITCH_KEY = 'training.holdSwitchSec';
+function currentSwitchSec() {
+  try { return holdSwitchSec(Number(localStorage.getItem(SWITCH_KEY))); } catch { return holdSwitchSec(null); }
+}
+function setSwitchSec(sec) {
+  try { localStorage.setItem(SWITCH_KEY, String(holdSwitchSec(sec))); } catch { /* Speicher nicht verfügbar: Vorgabe bleibt */ }
+  render();
+}
 // settings.view bleibt in der Datei (ältere Dateien haben dort ggf. 'focus'), die App nutzt es seit 3.1 nicht mehr.
 const settingsForNewFile = () => ({ theme: currentTheme(), sound: activeSettings().sound });
 
@@ -279,7 +290,7 @@ function toastNode() {
 
 function seg(options, current, onPick, label) {
   return h('div', { class: 'seg', role: 'group', 'aria-label': label },
-    options.map(([v, l]) => h('button', { 'aria-pressed': current === v, 'data-fid': `seg-${label}-${v}`, onclick: () => onPick(v) }, l)));
+    options.map(([v, l, aria]) => h('button', { 'aria-pressed': current === v, 'aria-label': aria, 'data-fid': `seg-${label}-${v}`, onclick: () => onPick(v) }, l)));
 }
 
 // ---------- Info ----------
@@ -326,7 +337,11 @@ function menuSheet() {
         }
         updateSettings({ sound: v });
       }, 'Signalton')),
-    S.file ? null : h('p', { class: 'mut small' }, 'Einstellungen werden gespeichert, sobald ein Plan geöffnet ist.'),
+    h('div', { class: 'stack' },
+      h('div', { class: 'mut' }, 'Seitenwechsel beim Halten'),
+      seg(HOLD_SWITCH_OPTIONS.map((n) => [String(n), `${n} s`, `${n} Sekunden`]), String(currentSwitchSec()), (v) => setSwitchSec(Number(v)), 'Seitenwechsel beim Halten'),
+      h('p', { class: 'mut small' }, 'Zeit für „Seite wechseln“ bei Haltezeit-Übungen pro Seite. Gilt nur in diesem Browser bzw. in dieser App auf dem Home-Bildschirm und steht nicht in der Trainingsdatei.')),
+    S.file ? null : h('p', { class: 'mut small' }, 'Stil und Signalton werden gespeichert, sobald ein Plan geöffnet ist.'),
     h('button', { class: 'btn ghost', onclick: openInfo }, 'Info, Impressum & Datenschutz'),
     h('button', { class: 'btn ghost', onclick: closeSheet }, 'Schließen'));
 }
@@ -762,7 +777,7 @@ const AA = {
 function showActivityError(draft, error) {
   S.activityDraft = { ...draft, error };
   render();
-  root.querySelector('.sheet [role="alert"]')?.scrollIntoView({ block: 'center' });
+  revealInSheet(root.querySelector('.sheet [role="alert"]'));
 }
 
 function activitySheet() {
@@ -1080,7 +1095,7 @@ const A = {
     const sec = set && !set.done ? holdSeconds(item, set) : null;
     if (!sec) return;
     unlockSound();
-    S.hold = { i, s, liveId: S.live.session.id, startedAt: Date.now(), sec, perSide: Boolean(item.perSide), index: 0 };
+    S.hold = { i, s, liveId: S.live.session.id, startedAt: Date.now(), sec, perSide: Boolean(item.perSide), switchSec: currentSwitchSec(), index: 0 };
     // Der nächste Satz beginnt: eine laufende Pause endet.
     S.readyUntil = 0;
     S.undo = null;
@@ -1453,7 +1468,16 @@ function scrollToActiveSetOnce(screen) {
   const bar = root.querySelector('.card.rest');
   const barTop = bar && getComputedStyle(bar).position !== 'static' ? bar.getBoundingClientRect().top : window.innerHeight;
   if (box.top >= 0 && box.bottom <= Math.min(barTop, window.innerHeight)) return;
-  el.scrollIntoView({ block: 'center' });
+  // Nicht scrollIntoView: Safari (iOS) verschiebt damit am Seitenende auch den sichtbaren Ausschnitt gegen das
+  // Layout-Viewport. Dann hingen Pausenleiste und Tab-Leiste mitten auf dem Bildschirm und wanderten beim Scrollen mit.
+  // window.scrollTo bleibt im scrollbaren Bereich der Seite.
+  scrollPageTo(window.scrollY + box.top + box.height / 2 - window.innerHeight / 2);
+}
+
+/** Seite senkrecht scrollen, begrenzt auf den scrollbaren Bereich. */
+function scrollPageTo(y) {
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  window.scrollTo(0, Math.round(Math.min(max, Math.max(0, y))));
 }
 
 // Timer: nur die Anzeige aktualisieren, nicht neu rendern.
@@ -1517,12 +1541,95 @@ setInterval(() => {
   }
 }, 250);
 
+// ---------- Tastatur und Sheets (iOS) ----------
+// Safari legt die Tastatur über die Seite, ohne das Layout-Viewport zu verkleinern. Ein Sheet (position: fixed,
+// unten ausgerichtet) läge dann mit seinem Notizfeld hinter der Tastatur, und im Hochformat ließ es sich nicht
+// scrollen. Deshalb folgt das Sheet bei offener Tastatur (Klasse kb-open) dem sichtbaren Ausschnitt
+// (visualViewport, CSS-Variablen --vv-top und --vv-h): Es wird so niedrig wie der Platz über der Tastatur und
+// scrollt in sich. Ohne Tastatur bedeckt es wie bisher den ganzen Bildschirm (inset: 0), damit ein nach der
+// Tastatur falsch gemeldeter Ausschnitt (iOS 26, Review r8) keinen Streifen ohne Abdunklung hinterlässt.
+
+const isField = (el) => Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'));
+
+/** Element im Sheet sichtbar machen, nur durch Scrollen der Sheet-Karte (nicht der Seite). */
+function revealInSheet(el) {
+  const card = el?.closest('.sheet > .card');
+  if (!card) return;
+  const actions = card.querySelector('.sheet-actions');
+  const sticky = actions && getComputedStyle(actions).position === 'sticky';
+  // In den festen Aktionen ist das Element ohnehin sichtbar (Review r8 Code-Qualität N2, iOS N-1).
+  if (sticky && actions.contains(el)) return;
+  const c = card.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const bottom = c.bottom - (sticky ? actions.getBoundingClientRect().height : 0) - 12;
+  if (r.bottom > bottom) card.scrollTop += Math.min(r.bottom - bottom, r.top - c.top - 12);
+  else if (r.top < c.top + 12) card.scrollTop -= c.top + 12 - r.top;
+}
+
+const vv = window.visualViewport;
+const vvVars = { top: '', h: '' };
+let kbOpen = false;
+
+/** Tastatur offen und Ausschnitt in die CSS-Variablen; reveal: das fokussierte Feld im Sheet ins Bild holen. */
+function syncViewport(reveal = false) {
+  if (!vv) return;
+  const kb = vv.height < window.innerHeight * 0.8 && isEditing();
+  // Tastatur geht zu, während ein Tap läuft (z. B. „Fertig“ direkt nach dem Tippen): erst nach dem click umbauen,
+  // sonst verschiebt sich der Button unter dem Finger (wie beim Neuzeichnen, Review r8 Code-Qualität N3).
+  if (kbOpen && !kb && (pointerDown || performance.now() - lastPointerUp < TAP_SETTLE_MS)) {
+    setTimeout(() => syncViewport(), TAP_SETTLE_MS);
+    return;
+  }
+  const st = document.documentElement.style;
+  const top = kb ? `${Math.max(0, vv.offsetTop)}px` : '';
+  const h = kb ? `${vv.height}px` : '';
+  if (top !== vvVars.top) { vvVars.top = top; if (top) st.setProperty('--vv-top', top); else st.removeProperty('--vv-top'); }
+  if (h !== vvVars.h) { vvVars.h = h; if (h) st.setProperty('--vv-h', h); else st.removeProperty('--vv-h'); }
+  if (kb !== kbOpen) {
+    kbOpen = kb;
+    document.documentElement.classList.toggle('kb-open', kb);
+  }
+  const a = document.activeElement;
+  if (kb && reveal && isField(a) && a.closest('.sheet')) requestAnimationFrame(() => revealInSheet(a));
+  if (!kb && !isEditing()) healViewport();
+}
+
+/**
+ * Selbstheilung nach der Tastatur: iOS 26 meldet den sichtbaren Ausschnitt danach teils verschoben oder zu klein
+ * (FB19889436), sticky Leisten (Pausenleiste, Tabs) hängen dann mitten im Bild. Ein Scroll auf dieselbe Stelle
+ * lässt Safari den Ausschnitt neu bestimmen (Review r8 iOS M-1; Ausweg aus dem Apple-Forum, nicht bestätigt).
+ */
+function healViewport() {
+  if (!vv || Math.abs(vv.scale - 1) > 0.01) return; // gezoomt: Ausschnitt ist absichtlich kleiner
+  if (vv.offsetTop < 0.5 && vv.height >= window.innerHeight - 1) return;
+  window.scrollTo(0, window.scrollY);
+}
+
+if (vv) {
+  vv.addEventListener('resize', () => syncViewport(true));
+  vv.addEventListener('scroll', () => syncViewport());
+  syncViewport();
+}
+document.addEventListener('focusin', (e) => {
+  if (!isField(e.target) || !e.target.closest('.sheet')) return;
+  syncViewport();
+  // Die Tastatur fährt erst noch ein: nach dem resize von visualViewport (oben) und zur Sicherheit etwas später.
+  setTimeout(() => { if (document.activeElement === e.target) { syncViewport(); revealInSheet(e.target); } }, 350);
+});
+// Nach dem Schließen der Tastatur kommt der resize von visualViewport teils spät oder gar nicht: noch einmal prüfen.
+document.addEventListener('focusout', () => {
+  setTimeout(() => syncViewport(), 0);
+  setTimeout(() => syncViewport(), 600);
+});
+window.addEventListener('pageshow', () => syncViewport());
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && S.live) saveLiveNow();
   if (document.visibilityState === 'visible') {
     // Zurück in der App: Liste zum aktuellen Satz, außer ein Sheet ist offen oder es wird gerade getippt.
     if (S.screen === 'live' && S.live && !S.sheet && !isEditing()) S.scrollToActive = true;
     softRender();
+    syncViewport();
   }
 });
 

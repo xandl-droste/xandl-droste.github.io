@@ -22,6 +22,28 @@ Veröffentlicht wird mit `develop` → `main` als Merge-Commit (README: GitHub P
 
 ## Offen
 
+### Version 3.2: Rückmeldungen vom iPhone 13 mini (Tag `v3.2.0`)
+
+Version 3.2.0 (Minor: Dateien unverändert, Schema 3), `CHANGELOG.md` eingetragen, `npm run sw`. Auf Wunsch des Betreibers alles in einem Feature und einem Release.
+
+| Rückmeldung des Betreibers | Stand |
+|---|---|
+| Pausenleiste bleibt nicht unten (seit 3.1, auch ohne Tippen; wandert beim Scrollen mit, nicht in beide Richtungen gleich) | umgesetzt, **Ursache offen**, am iPhone prüfen und dabei die iOS-Version notieren. Zweiter möglicher Auslöser laut Review r8: bekannter Fehler in iOS 26 (und Beta 27), `visualViewport` bleibt nach der Tastatur verschoben; dagegen jetzt die Selbstheilung `healViewport`. Erster Fix: Vermutete Ursache ist `scrollIntoView` aus 3.1 (Sprung zum aktuellen Satz). Safari verschiebt damit am Seitenende den sichtbaren Ausschnitt gegen das Layout-Viewport, sticky Elemente hängen dann mitten im Bild. Jetzt `window.scrollTo`, begrenzt auf den scrollbaren Bereich (`scrollPageTo` in `app.js`). Auch die Fehlermeldung im Sheet „Anderes Training“ nutzt kein `scrollIntoView` mehr |
+| Tastatur verdeckt das Notizfeld im Sheet, im Hochformat nicht scrollbar | umgesetzt, am iPhone zu prüfen: Sheet-Fläche folgt `visualViewport` (CSS-Variablen `--vv-top`, `--vv-h`), Sheet endet über der Tastatur und scrollt in sich; das fokussierte Feld wird in der Sheet-Karte ins Bild gescrollt (`revealInSheet`). Bei offener Tastatur (Klasse `kb-open`) stehen die Sheet-Aktionen im Fluss |
+| Seitenwechsel-Zeit beim Halten wählbar (bisher fest 5 s) | erledigt: Menü „Seitenwechsel beim Halten“ 5/10/15/20 s. Entscheidung Betreiber: nur auf dem Gerät gespeichert (`localStorage`, Schlüssel `training.holdSwitchSec`), nicht in der Trainingsdatei, daher kein Major-Sprung. Ein laufender Countdown behält seine Zeit |
+
+`npm test` 212/212, `npm run e2e` grün (Chromium).
+
+Selbst getroffene Entscheidungen: Ungültige gespeicherte Werte fallen auf 5 s zurück. Der Hinweis im Menü ohne Plan lautet jetzt „Stil und Signalton werden gespeichert, sobald ein Plan geöffnet ist.“ (der Seitenwechsel gilt sofort).
+
+Per Squash-Merge in `develop` (2026-12-11).
+
+**Review Runde 8 (2026-12-11, auf Wunsch des Betreibers nur Reviewer 3 iOS/UX und 4 Code-Qualität):** erledigt, keine kritischen oder hohen Findings. Berichte `reviews/ios-ux-r8.md`, `reviews/code-qualitaet-r8.md`, Antworten in `reviews/umsetzung-r8.md`. Umgesetzt: Selbstheilung des Ausschnitts nach der Tastatur (`healViewport`), Sheet folgt `visualViewport` nur bei offener Tastatur, kein Umbau während eines Taps, kein Springen bei Fehlermeldungen, Menütext und `aria-label`, Begriffe „Geräteeinstellung“, „Haltezeit-Übung“, „Seitenwechsel“, neue Browser-Prüfung `tests/e2e/tastatur.e2e.mjs`. `npm test` 213/213, `npm run e2e` grün (Chromium), Tastatur-Prüfung auch in WebKit. Zurückgestellt: „Seite wechseln“ vorzeitig beenden (`docs/wishlist.md`).
+
+**Übergabe ins öffentliche Repo (2026-12-11):** wie bei 3.1. Ein Squash-Commit auf `feature/rueckmeldungen-3-2` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.2.0`.
+
+**Nächster Schritt:** Der Betreiber prüft am iPhone: Pausenleiste nach Rückkehr in die App und nach „Training fortsetzen“, Notiz zur Übung im Hochformat, Seitenwechsel 15 s.
+
 ### Version 3.1: Rückmeldungen aus dem Training (live seit 2026-12-05, Tag `v3.1.0`)
 
 Per Squash-Merge in `develop` (2026-12-05), Version 3.1.0 (Minor: Dateien unverändert, Schema 3), `CHANGELOG.md` eingetragen.
@@ -43,7 +65,9 @@ Selbst getroffene Entscheidungen:
 
 **Entscheidung des Betreibers (2026-12-05):** Keine Reviews für 3.1, der Test am iPhone reicht.
 
-**Übergabe ins öffentliche Repo (2026-12-05):** erledigt wie bei 2.0 und 3.0. Ein Squash-Commit auf `feature/rueckmeldungen-3-1` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.1.0`, ausgeliefert.
+**Übergabe ins öffentliche Repo (2026-12-05):** erledigt wie bei 2.0 und 3.0. Ein Squash-Commit auf `feature/rueckmeldungen-3-1` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.1.0`, ausgeliefert. Danach alle Feature-Branches gelöscht: Das öffentliche Repo hat nur noch `main` und `develop`, das private nur noch `develop`.
+
+**Nächste Arbeit im privaten Repo:** Das private `develop` hat andere Commits als das öffentliche (Squash bei der Übergabe). Vor dem nächsten Feature das private `develop` auf den Stand des öffentlichen `develop` bringen, dann wie gewohnt einen Feature-Branch abzweigen.
 
 ### Version 3.0: andere Trainingsarten (live seit 2026-11-24, Tag `v3.0.0`)
 

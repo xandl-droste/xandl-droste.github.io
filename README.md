@@ -23,7 +23,7 @@ iOS kann Browserdaten löschen (z. B. bei Speichermangel oder wenn eine Web-App 
 - Die App markiert Trainings, die noch nicht gesichert sind, und erinnert beim Start. Auch nach 7 Tagen ohne Export.
 - Es gibt keine automatische Synchronisation. Gesichert ist nur, was du exportiert hast.
 
-**Wiederherstellen:** App öffnen → „Plan öffnen“ → die `.training.json` aus der Dateien-App wählen → Vorschau prüfen → „Übernehmen“. Das funktioniert auch bei komplett leerem Browserspeicher.
+**Wiederherstellen:** App öffnen → „Plan öffnen“ → die `.training.json` aus der Dateien-App wählen → Vorschau prüfen → „Übernehmen“. Das funktioniert auch bei komplett leerem Browserspeicher. Die Geräteeinstellung „Seitenwechsel beim Halten“ steht nicht in der Datei und muss danach im Menü neu gewählt werden.
 
 ## Neuer Plan
 
@@ -86,7 +86,7 @@ BROWSER=webkit npm run e2e    # mit WebKit statt Chromium
 
 In WebKit gilt: Die Offline-Prüfung startet einen eigenen Server auf dem Port der App + 10 (Standard 8775) und beendet ihn, weil `setOffline` von Playwright dort auch den Service Worker vom Cache abschneidet. Konsolenmeldungen der CSP über Playwrights eigenes Screenshot-Stylesheet zählen nicht als Problem. In der Cloud-Umgebung „Workout App“ sind Chromium und WebKit (Playwright 1.63) vorinstalliert und `PLAYWRIGHT_MODULE` ist gesetzt.
 
-Sie prüfen u. a.: keine externen Requests, Sprung zum aktuellen Satz nach der Rückkehr in die App, Autosave nach Neuladen, Import präparierter Dateien (XSS), Wiederherstellung aus leerem Speicher, Offline-Betrieb, Info-Seite. Screenshots landen in `test-results/shots/`.
+Sie prüfen u. a.: keine externen Requests, Sprung zum aktuellen Satz nach der Rückkehr in die App, Autosave nach Neuladen, Import präparierter Dateien (XSS), Wiederherstellung aus leerem Speicher, Offline-Betrieb, Info-Seite, Sheets bei offener Tastatur (mit nachgebildetem `visualViewport`). Screenshots landen in `test-results/shots/`.
 
 ### Branches
 
