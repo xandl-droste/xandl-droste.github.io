@@ -22,7 +22,7 @@ Veröffentlicht wird mit `develop` → `main` als Merge-Commit (README: GitHub P
 
 ## Offen
 
-### Version 3.2: Rückmeldungen vom iPhone 13 mini (Tag `v3.2.0`)
+### Version 3.2: Rückmeldungen vom iPhone 13 mini (live seit 2026-12-11, Tag `v3.2.0`)
 
 Version 3.2.0 (Minor: Dateien unverändert, Schema 3), `CHANGELOG.md` eingetragen, `npm run sw`. Auf Wunsch des Betreibers alles in einem Feature und einem Release.
 
@@ -40,7 +40,7 @@ Per Squash-Merge in `develop` (2026-12-11).
 
 **Review Runde 8 (2026-12-11, auf Wunsch des Betreibers nur Reviewer 3 iOS/UX und 4 Code-Qualität):** erledigt, keine kritischen oder hohen Findings. Berichte `reviews/ios-ux-r8.md`, `reviews/code-qualitaet-r8.md`, Antworten in `reviews/umsetzung-r8.md`. Umgesetzt: Selbstheilung des Ausschnitts nach der Tastatur (`healViewport`), Sheet folgt `visualViewport` nur bei offener Tastatur, kein Umbau während eines Taps, kein Springen bei Fehlermeldungen, Menütext und `aria-label`, Begriffe „Geräteeinstellung“, „Haltezeit-Übung“, „Seitenwechsel“, neue Browser-Prüfung `tests/e2e/tastatur.e2e.mjs`. `npm test` 213/213, `npm run e2e` grün (Chromium), Tastatur-Prüfung auch in WebKit. Zurückgestellt: „Seite wechseln“ vorzeitig beenden (`docs/wishlist.md`).
 
-**Übergabe ins öffentliche Repo (2026-12-11):** wie bei 3.1. Ein Squash-Commit auf `feature/rueckmeldungen-3-2` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.2.0`.
+**Übergabe ins öffentliche Repo (2026-12-11):** wie bei 3.1. Ein Squash-Commit auf `feature/rueckmeldungen-3-2` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.2.0`, ausgeliefert. Danach alle Feature-Branches gelöscht: Das öffentliche Repo hat nur noch `main` und `develop`, das private nur noch `develop`, auf dem Stand des öffentlichen `develop`.
 
 **Nächster Schritt:** Der Betreiber prüft am iPhone: Pausenleiste nach Rückkehr in die App und nach „Training fortsetzen“, Notiz zur Übung im Hochformat, Seitenwechsel 15 s.
 
