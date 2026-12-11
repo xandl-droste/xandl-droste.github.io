@@ -284,7 +284,7 @@ details.plan-session summary { min-height: 44px; display: flex; flex-direction: 
 .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
 .sheet > .card {
   width: 100%; max-width: 430px; border-radius: 22px 22px 0 0; background: var(--bg); background-image: var(--bgimg);
-  max-height: 88dvh; overflow: auto; padding: 16px calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+  max-height: 88dvh; overflow: auto; overscroll-behavior: contain; padding: 16px calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
 }
 textarea {
   width: 100%; min-height: 96px; font-size: 16px; padding: 10px; border-radius: 12px;
@@ -317,6 +317,12 @@ div.field { display: flex; flex-direction: column; gap: 6px; }
   display: flex; flex-direction: column; gap: 8px;
 }
 @media (max-height: 420px) { .sheet-actions { position: static; margin: 0; padding: 10px 0 0; border-top: 0; } }
+/* Tastatur offen (iOS, Klasse aus app.js): Sheet-Fläche nur über der Tastatur (--vv-top, --vv-h aus visualViewport),
+   das Sheet scrollt in sich. Aktionen im Fluss, damit das Feld Platz hat. Unten kein Abstand für den Home-Balken. */
+.kb-open .sheet { bottom: auto; top: var(--vv-top, 0px); height: var(--vv-h, 100%); }
+.kb-open .sheet > .card { max-height: calc(var(--vv-h, 100dvh) - 12px); }
+.kb-open .sheet-actions { position: static; margin: 0; padding: 10px 0 0; border-top: 0; }
+.kb-open .sheet > .card { padding-bottom: 16px; }
 .field-pair .num-btn { width: 44px; }
 @media (max-width: 339px) { .field-pair { grid-template-columns: 1fr; } }
 /* Kompakte Zahl mit −/+ (Dauer eines anderen Trainings): so hoch wie ein Textfeld. */

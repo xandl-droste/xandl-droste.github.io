@@ -16,6 +16,8 @@ Grundregel: **Ein Begriff, eine Bedeutung.** Insbesondere heißt „Training“ 
 | **Hauptübung** | main exercise | Übung mit `main: true` im Plan. Nach ihrem letzten Satz fragt die App nach dem RIR. | `main` |
 | **Variante** | variant | Wählbare Ausführung einer Übung, z. B. Leg Curl A/B. | `variants[]`, `variantId` |
 | **Vorgabe** | target | Was der Plan für eine Übung in einer Woche vorsieht: Sätze × Wiederholungen bzw. Haltezeit. Gilt pro Woche, `byWeek` überschreibt. | `sets`, `repsMin`, `repsMax`, `durationSec` |
+| **Haltezeit-Übung** | hold exercise | Übung mit Haltezeit statt Wiederholungen (z. B. Plank). Im Training mit „Halten starten“ als Countdown. | `unit: 's'`, `durationSec` |
+| **Seitenwechsel** | side switch | Bei Haltezeit-Übungen pro Seite der Abschnitt „Seite wechseln“ zwischen Seite 1 und Seite 2. Dauer als Geräteeinstellung im Menü (5, 10, 15 oder 20 s). | `switchSec`, `HOLD_SWITCH_OPTIONS` |
 | **Woche** | week | Planwoche 1 bis `plan.weeks`. | `week`, `currentWeek` |
 | **Deload-Woche** | deload week | Woche mit weniger Sätzen und weniger Gewicht laut `plan.deload`. | `deload` |
 | **RIR-Ziel** | RIR target | Angestrebte Wiederholungen im Tank für eine Woche, z. B. „2–3“. | `plan.rirTargets` |
@@ -46,7 +48,8 @@ Grundregel: **Ein Begriff, eine Bedeutung.** Insbesondere heißt „Training“ 
 | **aktive Trainingsdatei** | active training file | Die eine Trainingsdatei, mit der die App gerade arbeitet. Nur sie liegt im Browserspeicher. | `activeFileId` |
 | **Vorgänger / Nachfolger** | predecessor / successor | Verweis einer Trainingsdatei auf die Trainingsdatei des vorherigen Durchgangs (gleicher Plan noch einmal oder Folgeplan). | `previous` |
 | **Startwerte** | starting values | Letzte Leistung pro Übung aus dem Vorgänger, damit Vorbelegung und Steigerungsvorschlag im neuen Durchgang funktionieren. Erscheinen nicht im Verlauf. | `carryOver` |
-| **Browserspeicher** | browser storage | Arbeitsstand der App auf dem Gerät (IndexedDB). Hält nur die aktive Trainingsdatei, das laufende Training und das Datum der letzten Sicherung. | IndexedDB |
+| **Browserspeicher** | browser storage | Was die App auf dem Gerät im Browser ablegt: in IndexedDB der Arbeitsstand (nur die aktive Trainingsdatei, das laufende Training und das Datum der letzten Sicherung), ab 3.2 in `localStorage` die Geräteeinstellungen. Unter iOS haben die App auf dem Home-Bildschirm und Safari getrennte Browserspeicher. | IndexedDB, `localStorage` |
+| **Geräteeinstellung** | device setting | Einstellung, die nur im Browserspeicher liegt, nicht in der Trainingsdatei, und deshalb weder gesichert noch wiederhergestellt wird. Ab 3.2: Seitenwechsel beim Halten. | `localStorage` (`training.holdSwitchSec`) |
 | **Dateien** | Files app | Die Dateien-App auf dem iPhone bzw. iCloud Drive. Einzige dauerhafte Ablage. | — |
 
 ## Aktionen und Exporte

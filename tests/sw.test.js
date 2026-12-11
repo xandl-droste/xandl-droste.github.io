@@ -28,3 +28,11 @@ test('Manifest: relative Pfade, standalone, Icons', () => {
   assert.ok(m.icons.every((i) => !i.src.startsWith('/') && !/^https?:/.test(i.src)));
   assert.ok(m.icons.some((i) => i.purpose === 'maskable'));
 });
+
+test('Kein scrollIntoView im App-Code (iOS verschiebt damit den Ausschnitt, Pausenleiste hing mitten im Bild, 3.2)', async () => {
+  const { readdirSync } = await import('node:fs');
+  const dir = new URL('../training/src/', import.meta.url);
+  const files = readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.js'));
+  const hits = files.filter((f) => /\.scrollIntoView\s*\(/.test(readFileSync(new URL(String(f), dir), 'utf8')));
+  assert.deepEqual(hits, []);
+});

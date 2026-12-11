@@ -12,7 +12,7 @@ Neue Wünsche hier eintragen. Wird einer umgesetzt, wandert er nach `docs/stand.
 
 - **Anleitung für neue Nutzer:** wie man die App benutzt, vom ersten Plan (Agent-Prompt, Plan öffnen) über das Training bis zu Sichern, Verlauf, Archiv und den Exporten. Form und Ort noch offen (z. B. in der App auf der Info-Seite oder als eigene Seite).
 - **Klimmzug mit Unterstützung als Variante im Plan:** Ansatz steht schon fest: zwei Varianten („frei“ / „unterstützt“) im Plan, die unterstützte Variante geht als Garmin `bandAssistedPullUp` (Nummer prüfen) ohne Gewicht in den Export. Nur diese zwei Zustände: keine Unterstützung in kg, keine Schrittweite, keine Steigerung. Grund: Das Satzgewicht im FIT-Format kann nicht negativ sein, und Garmin versteht Gewicht als Zusatzlast.
-- **Pause beim Seitenwechsel im Halte-Countdown einstellbar:** heute fest 5 s (`HOLD_SWITCH_SEC` in `training/src/model/live.js`).
+- **„Seite wechseln“ beim Halten vorzeitig beenden** (Review r8 iOS N-6): Bei 15 oder 20 s Seitenwechsel ein Knopf „Weiter“, der Seite 2 sofort startet. Zurückgestellt, die Wechselzeit ist seit 3.2 im Menü wählbar.
 - **Alte Trainingsstände im Menü löschbar** (Security N9): seit 2.0 liegt nur noch die aktive Trainingsdatei im Browserspeicher. Prüfen, ob der Wunsch damit erledigt ist.
 
 ## Aus Reviews zurückgestellt

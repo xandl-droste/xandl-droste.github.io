@@ -5,7 +5,7 @@
 // Integrität: Jede Datei wird gegen ihren SHA-256 geprüft, beim Installieren und bei jeder Auslieferung aus dem Cache.
 // So kann eine andere Seite derselben Origin (z. B. ein weiteres GitHub-Pages-Projekt) den Cache nicht unbemerkt verändern.
 
-const VERSION = '1d55a8628764';
+const VERSION = 'f9fdfe18f754';
 const PRECACHE = [
   './',
   './css/app.css',
@@ -53,7 +53,7 @@ const PRECACHE = [
 ];
 const HASHES = {
   './': '850102ee399c44f8cc9d2391b69fc80714973d2995756b52536b98657a911b71',
-  './css/app.css': '2942e2afdb5b66be03b9a12ad58adb7e59a2cd514bdb4cc6871425b25d4fb712',
+  './css/app.css': '6ddb923c9992f7a2d2a0281c2aaebfdcaca816611cadcea857820374c6590399',
   './icons/apple-touch-icon.png': '95a58253706751a489d47b83b541fbee83704061b21d7e3b865e177b44c09794',
   './icons/icon-192.png': '8065ebd975e57b644b3e911a8593dc63e3ec54bdb7e448a639c32a2e2b7c627d',
   './icons/icon-512.png': 'dab98636df3ce42fbc2d8d2b62476f8c61d4f7edd2553ce01395c8938677c536',
@@ -61,7 +61,7 @@ const HASHES = {
   './index.html': '850102ee399c44f8cc9d2391b69fc80714973d2995756b52536b98657a911b71',
   './manifest.webmanifest': '275106e6dd0870288575a782db8624a9e562503ca1b028f9e7b8d488a13eb5bf',
   './src/agent-prompt.js': '23b94b979f10ea6bbcbbf20d23b555237598cfe0c40d3c24d0bb10dfcbf5e9cc',
-  './src/app.js': '33963cddeb7fa9086bf33fc109a06a6e4192d3f709d7750ad46b57dcf7beeaa4',
+  './src/app.js': '9a5b3327ca6c9c46a14a9ecda96dce9fb9b84081075abb643afbe36634c2c9c1',
   './src/dom.js': '35282faa9d4dacb2c5857503715c97a91f0286b794ff73618cf5c2434ebebf96',
   './src/export.js': '068f3325d6c0dfb9568597b3ee28e1ee355508923917b4b26f48c6c852939c82',
   './src/format.js': '6ac976205081b919119b2f8113969aa72da8b8a1c0e8d5f5df629c5030d1375d',
@@ -77,7 +77,7 @@ const HASHES = {
   './src/model/history.js': 'c3ccce96b6f973aa6960c23c7b9a94d28b08a54a707ad9e0656f506509d2e91c',
   './src/model/id.js': '8389633fb754df04c6d6e10acb2779a427bd3123513feedb818624afcef3a98b',
   './src/model/import.js': '3e4456cc3bfbdb6b1af5eaa11bd497d503202a2207a5371b566bd659de827cf2',
-  './src/model/live.js': 'bebf2448c3760adbbd09fe69b06dc88e611a87f27ffad6edbccc684d61789e6a',
+  './src/model/live.js': 'fc2ee6f74d71fe3de8db86964cf53585c466b355550badb0aabb2194f29400b6',
   './src/model/plan.js': 'ed8711e039c6e74cff0efe611e5340a24124e42af7dd8e1ce294a029f34c0b73',
   './src/model/progression.js': 'faf6227552207f74dc01e5b60a78514869a2327c5b1383e0090c815025412c05',
   './src/model/switch.js': 'c7cb33c34c08d06c1ff4831924cfec4049ae5dd7546fdb711e5213cea3846cce',
@@ -86,7 +86,7 @@ const HASHES = {
   './src/model/weeks.js': 'b20cb02aa476525bca80014673a60789ad2784d10a297e71ddf3c927b18a9e41',
   './src/sound.js': '02cf03e9826a090dae8162f57f34488d26a401a134a2e8598ba38d03867c447d',
   './src/storage.js': '09324ab3d0073229fe93b366decd95d4ddeb72dc778fafeef56cfceb034fd6de',
-  './src/version.js': 'd75237ec974b6f6606c4ff8e5dd670c3bc859a21ffd1a4c5c32ce224039070af',
+  './src/version.js': '540d4f47b5d934fd72be6b214b5c00b7e4c4c2513d31a2058351805037280aa9',
   './src/views/activity.js': '7b1c97c56bb7c9b484ff5bd6dcdda0924dd4cb5decb6d0644bb90c728fd31e78',
   './src/views/archive.js': 'd876ff661ad18f6c5326456f5f728af5f2b8e191acf3fa83b168288c387f90da',
   './src/views/history.js': 'cd0aa220b6dc33c18825d313e9b53319c5d557d59a9f93341a06eabe6585625d',
