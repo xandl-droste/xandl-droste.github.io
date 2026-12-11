@@ -42,7 +42,9 @@ Per Squash-Merge in `develop` (2026-12-11).
 
 **Übergabe ins öffentliche Repo (2026-12-11):** wie bei 3.1. Ein Squash-Commit auf `feature/rueckmeldungen-3-2` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.2.0`, ausgeliefert. Danach alle Feature-Branches gelöscht: Das öffentliche Repo hat nur noch `main` und `develop`, das private nur noch `develop`, auf dem Stand des öffentlichen `develop`.
 
-**Nächster Schritt:** Der Betreiber prüft am iPhone: Pausenleiste nach Rückkehr in die App und nach „Training fortsetzen“, Notiz zur Übung im Hochformat, Seitenwechsel 15 s.
+**Nächster Schritt:** Der Betreiber prüft am iPhone: Pausenleiste nach Rückkehr in die App und nach „Training fortsetzen“ (dabei die iOS-Version notieren), Notiz zur Übung im Hochformat, Seitenwechsel 15 s.
+
+**Nächste Arbeit im privaten Repo:** Das private `develop` steht seit der Übergabe (2026-12-11) auf dem Stand des öffentlichen `develop`. Neue Features wie gewohnt auf einem Feature-Branch ab `develop`. Nach jeder Übergabe das private `develop` wieder auf den Stand des öffentlichen `develop` setzen (Entscheidung Betreiber: Neuanfang statt Merge).
 
 ### Version 3.1: Rückmeldungen aus dem Training (live seit 2026-12-05, Tag `v3.1.0`)
 
@@ -66,8 +68,6 @@ Selbst getroffene Entscheidungen:
 **Entscheidung des Betreibers (2026-12-05):** Keine Reviews für 3.1, der Test am iPhone reicht.
 
 **Übergabe ins öffentliche Repo (2026-12-05):** erledigt wie bei 2.0 und 3.0. Ein Squash-Commit auf `feature/rueckmeldungen-3-1` ab `develop`, eigene Commit-Nachricht, Verweise auf das private Repo aus `docs/stand.md` entfernt (Legal N6). Squash-Merge nach `develop`, Merge nach `main`, Tag `v3.1.0`, ausgeliefert. Danach alle Feature-Branches gelöscht: Das öffentliche Repo hat nur noch `main` und `develop`, das private nur noch `develop`.
-
-**Nächste Arbeit im privaten Repo:** Das private `develop` hat andere Commits als das öffentliche (Squash bei der Übergabe). Vor dem nächsten Feature das private `develop` auf den Stand des öffentlichen `develop` bringen, dann wie gewohnt einen Feature-Branch abzweigen.
 
 ### Version 3.0: andere Trainingsarten (live seit 2026-11-24, Tag `v3.0.0`)
 
