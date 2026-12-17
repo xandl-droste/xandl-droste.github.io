@@ -46,6 +46,8 @@ Per Squash-Merge in `develop` (2026-12-11).
 
 **Nächste Arbeit im privaten Repo:** Das private `develop` steht seit der Übergabe (2026-12-11) auf dem Stand des öffentlichen `develop`. Neue Features wie gewohnt auf einem Feature-Branch ab `develop`. Nach jeder Übergabe das private `develop` wieder auf den Stand des öffentlichen `develop` setzen (Entscheidung Betreiber: Neuanfang statt Merge).
 
+**Regel für kleine Patches (Entscheidung Betreiber, 2026-12-17):** Kleine Patches (Fehlerbehebung oder Textkorrektur, nur Patch-Version, keine Review-Runde) laufen direkt im öffentlichen Repo auf einem Feature-Branch ab `develop`, alles andere weiter im privaten Repo. Details in `CLAUDE.md`, Abschnitt „Öffentliches Repo und privates Repo“. Nach einem solchen Patch das private `develop` wieder auf den Stand des öffentlichen `develop` setzen. Angelegt: `feature/bugfix-3-2-1` (noch ohne Änderungen, der Fehler ist noch nicht benannt).
+
 ### Version 3.1: Rückmeldungen aus dem Training (live seit 2026-12-05, Tag `v3.1.0`)
 
 Per Squash-Merge in `develop` (2026-12-05), Version 3.1.0 (Minor: Dateien unverändert, Schema 3), `CHANGELOG.md` eingetragen.
