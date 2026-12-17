@@ -12,6 +12,14 @@ Die Trainings-PWA liegt im Unterordner `training/` und läuft unter `https://xan
 - `develop` → `main`: **immer Merge-Commit** (`git merge --no-ff`), nie Squash, nie Fast-Forward.
 - Kein Force-Push auf `main` oder `develop`.
 
+## Öffentliches Repo und privates Repo
+
+- Kleine Patches (Fehlerbehebung oder Textkorrektur, nur Patch-Version, keine Review-Runde) werden direkt in diesem Repo umgesetzt, auf einem Feature-Branch ab `develop`.
+- Alles andere (Minor, Major, Arbeit mit Review-Runden) läuft weiter im privaten Repo und kommt per Übergabe als ein Squash-Commit hierher. Wird aus einem kleinen Patch doch mehr, im privaten Repo weiterarbeiten.
+- Alles, was hier gepusht wird, ist sofort öffentlich, auch Zwischen-Commits auf Feature-Branches. Daher: wenige, aussagekräftige Commits, keine Session-Links (`claude.ai/code/session_…`) in Commit-Nachrichten, keine Repo- oder Branchnamen des privaten Repos in Commits, Doku oder `reviews/`.
+- Vor dem Merge nach `develop` prüfen: `git log -p origin/develop..HEAD | grep -E 'claude\.ai/code/session_[A-Za-z0-9]|[-]wip'` findet nichts.
+- Nach dem Merge den Feature-Branch löschen. Danach das private `develop` wieder auf den Stand des öffentlichen `develop` setzen.
+
 ## Versionen
 
 - Die Version steht nur in `package.json` (`MAJOR.MINOR.PATCH`). `npm run sw` schreibt sie nach `training/src/version.js`, die Info-Seite zeigt sie an.
